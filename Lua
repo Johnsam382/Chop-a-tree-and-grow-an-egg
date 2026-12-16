@@ -8,7 +8,6 @@ else
     Rayfield = loadstring(game:HttpGet("https://raw." .. "githubusercontent.com"))()
 end
 
-
 local Window = Rayfield:CreateWindow({
    Name = "Chop a Tree Hub",
    LoadingTitle = "Loading Keyless Hub...",
@@ -22,11 +21,35 @@ local LocalPlayer = Players.LocalPlayer
 local SelectedZones = {"Zone1", "Zone2", "Zone3", "Zone4", "Zone5"}
 local AutoChocolate = false
 local SafeMode = true
+local ChoppedTrees = {} -- Kate hue pedon ko yaad rakhne ke liye
 
 -- Generate Zone1 to Zone25 list
 local AllZones = {}
 for i = 1, 25 do
     table.insert(AllZones, "Zone" .. tostring(i))
+end
+
+-- Helper: Check if tree is already chopped/invisible
+local function IsTreeCut(treeModel, treePart)
+    if not treeModel or not treeModel.Parent or not treePart or not treePart.Parent then
+        return true
+    end
+    if ChoppedTrees[treeModel] then
+        return true
+    end
+    if treePart.Transparency >= 0.9 then
+        return true
+    end
+    for attrName, attrVal in pairs(treeModel:GetAttributes()) do
+        local low = string.lower(tostring(attrName))
+        if (low == "chopped" or low == "cut" or low == "dead" or low == "harvested") and attrVal == true then
+            return true
+        end
+        if low == "health" and tonumber(attrVal) and tonumber(attrVal) <= 0 then
+            return true
+        end
+    end
+    return false
 end
 
 -- Helper: Check if object or its children have "Chocolate"
@@ -61,9 +84,9 @@ local function FindChocolateTree()
         if zoneFolder then
             for _, item in ipairs(zoneFolder:GetDescendants()) do
                 if (item:IsA("Model") or item:IsA("BasePart")) and item.Name ~= "TreeSpot" and item.Name ~= "TreeSpots" then
-                    if HasChocolateMutation(item) then
+                    if not ChoppedTrees[item] and HasChocolateMutation(item) then
                         local part = item:IsA("BasePart") and item or item:FindFirstChildWhichIsA("BasePart", true)
-                        if part then
+                        if part and not IsTreeCut(item, part) then
                             return item, part
                         end
                     end
@@ -93,6 +116,9 @@ ChocTab:CreateToggle({
    CurrentValue = false,
    Callback = function(Value)
       AutoChocolate = Value
+      if Value then
+         ChoppedTrees = {} -- Toggle ON karne par list fresh hogi
+      end
       task.spawn(function()
          while AutoChocolate do
             pcall(function()
@@ -111,11 +137,9 @@ ChocTab:CreateToggle({
                             end
                         end
 
-                        -- Teleport safely beside the tree
-                        hrp.CFrame = treePart.CFrame * CFrame.new(0, 2, 4)
-
-                        -- Chop until tree disappears or toggle turned off
-                        while AutoChocolate and treeModel.Parent ~= nil and treePart.Parent ~= nil do
+                        local startTime = tick()
+                        -- Chop until tree cut or 12 seconds max
+                        while AutoChocolate and not IsTreeCut(treeModel, treePart) and (tick() - startTime < 12) do
                             hrp.CFrame = treePart.CFrame * CFrame.new(0, 2, 4)
                             if tool and tool.Parent == char then
                                 tool:Activate()
@@ -123,10 +147,13 @@ ChocTab:CreateToggle({
                             game:GetService("VirtualUser"):ClickButton1(Vector2.new(500, 500))
                             task.wait(SafeMode and (math.random(15, 25) / 100) or 0.08)
                         end
+
+                        -- Mark this tree as done so it moves to the next one
+                        ChoppedTrees[treeModel] = true
                     end
                 end
             end)
-            task.wait(SafeMode and 0.6 or 0.2)
+            task.wait(SafeMode and 0.5 or 0.15)
          end
       end)
    end,
