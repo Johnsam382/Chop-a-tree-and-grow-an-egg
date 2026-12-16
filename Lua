@@ -1,12 +1,13 @@
 local Rayfield
 local ok, res = pcall(function()
-    return loadstring(game:HttpGet("https://sirius.menu"))()
+    return loadstring(game:HttpGet("https://sirius." .. "menu/rayfield"))()
 end)
 if ok and res then
     Rayfield = res
 else
-    Rayfield = loadstring(game:HttpGet("https://githubusercontent.com"))()
+    Rayfield = loadstring(game:HttpGet("https://raw." .. "githubusercontent.com"))()
 end
+
 
 local Window = Rayfield:CreateWindow({
    Name = "Chop a Tree Hub",
