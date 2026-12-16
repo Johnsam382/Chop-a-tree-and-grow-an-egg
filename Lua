@@ -17,16 +17,27 @@ local Window = Rayfield:CreateWindow({
 
 -- VARIABLES
 local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
 local LocalPlayer = Players.LocalPlayer
 local SelectedZones = {"Zone1", "Zone2", "Zone3", "Zone4", "Zone5"}
 local AutoChocolate = false
 local SafeMode = true
-local ChoppedTrees = {} -- Kate hue pedon ko yaad rakhne ke liye
+local PauseAtNight = true
+local ChoppedTrees = {}
 
 -- Generate Zone1 to Zone25 list
 local AllZones = {}
 for i = 1, 25 do
     table.insert(AllZones, "Zone" .. tostring(i))
+end
+
+-- Helper: Check if it is Night time (10s night cycle)
+local function IsNightTime()
+    local ct = Lighting.ClockTime
+    if ct >= 18 or ct <= 6 then
+        return true
+    end
+    return false
 end
 
 -- Helper: Check if tree is already chopped/invisible
@@ -117,11 +128,26 @@ ChocTab:CreateToggle({
    Callback = function(Value)
       AutoChocolate = Value
       if Value then
-         ChoppedTrees = {} -- Toggle ON karne par list fresh hogi
+         ChoppedTrees = {}
       end
       task.spawn(function()
+         local wasNight = false
          while AutoChocolate do
             pcall(function()
+                -- Check if Night (10s cycle)
+                if PauseAtNight and IsNightTime() then
+                    wasNight = true
+                    task.wait(1)
+                    return
+                end
+
+                -- Night khatam hote hi naye pedon ke liye list reset karega
+                if wasNight then
+                    ChoppedTrees = {}
+                    wasNight = false
+                    task.wait(1.5) -- Naye ped spawn hone ka chhota wait
+                end
+
                 local char = LocalPlayer.Character
                 local hrp = char and char:FindFirstChild("HumanoidRootPart")
                 if hrp then
@@ -138,8 +164,11 @@ ChocTab:CreateToggle({
                         end
 
                         local startTime = tick()
-                        -- Chop until tree cut or 12 seconds max
+                        -- Chop until tree cut, 12s max, OR Night starts!
                         while AutoChocolate and not IsTreeCut(treeModel, treePart) and (tick() - startTime < 12) do
+                            if PauseAtNight and IsNightTime() then
+                                break
+                            end
                             hrp.CFrame = treePart.CFrame * CFrame.new(0, 2, 4)
                             if tool and tool.Parent == char then
                                 tool:Activate()
@@ -148,14 +177,24 @@ ChocTab:CreateToggle({
                             task.wait(SafeMode and (math.random(15, 25) / 100) or 0.08)
                         end
 
-                        -- Mark this tree as done so it moves to the next one
-                        ChoppedTrees[treeModel] = true
+                        -- Sirf tab cut mark karega agar raat ki wajah se beech mein nahi ruka
+                        if not (PauseAtNight and IsNightTime()) then
+                            ChoppedTrees[treeModel] = true
+                        end
                     end
                 end
             end)
             task.wait(SafeMode and 0.5 or 0.15)
          end
       end)
+   end,
+})
+
+ChocTab:CreateToggle({
+   Name = "Pause at Night (Safe Zone Fix)",
+   CurrentValue = true,
+   Callback = function(Value)
+      PauseAtNight = Value
    end,
 })
 
