@@ -31,10 +31,10 @@ for i = 1, 25 do
     table.insert(AllZones, "Zone" .. tostring(i))
 end
 
--- Helper: Check if it is Night time (10s night cycle)
+-- Helper: Check if it is Night time (only when Lighting gets dark)
 local function IsNightTime()
     local ct = Lighting.ClockTime
-    if ct >= 18 or ct <= 6 then
+    if ct >= 20 or ct <= 4 then
         return true
     end
     return false
@@ -48,7 +48,7 @@ local function IsTreeCut(treeModel, treePart)
     if ChoppedTrees[treeModel] then
         return true
     end
-    if treePart.Transparency >= 0.9 then
+    if treePart.Transparency >= 0.8 then
         return true
     end
     for attrName, attrVal in pairs(treeModel:GetAttributes()) do
@@ -85,6 +85,19 @@ local function HasChocolateMutation(obj)
     return false
 end
 
+-- Helper: Get visible trunk part (avoids invisible hitboxes)
+local function GetValidTreePart(item)
+    if item:IsA("BasePart") and item.Transparency < 0.8 then
+        return item
+    end
+    for _, desc in ipairs(item:GetDescendants()) do
+        if desc:IsA("BasePart") and desc.Transparency < 0.8 and desc.Name ~= "TreeSpot" then
+            return desc
+        end
+    end
+    return nil
+end
+
 -- Helper: Find Chocolate Tree in Selected Zones
 local function FindChocolateTree()
     local tz = workspace:FindFirstChild("Lobby") and workspace.Lobby:FindFirstChild("TreeZones")
@@ -96,7 +109,7 @@ local function FindChocolateTree()
             for _, item in ipairs(zoneFolder:GetDescendants()) do
                 if (item:IsA("Model") or item:IsA("BasePart")) and item.Name ~= "TreeSpot" and item.Name ~= "TreeSpots" then
                     if not ChoppedTrees[item] and HasChocolateMutation(item) then
-                        local part = item:IsA("BasePart") and item or item:FindFirstChildWhichIsA("BasePart", true)
+                        local part = GetValidTreePart(item)
                         if part and not IsTreeCut(item, part) then
                             return item, part
                         end
@@ -134,18 +147,16 @@ ChocTab:CreateToggle({
          local wasNight = false
          while AutoChocolate do
             pcall(function()
-                -- Check if Night (10s cycle)
                 if PauseAtNight and IsNightTime() then
                     wasNight = true
-                    task.wait(1)
+                    task.wait(0.5)
                     return
                 end
 
-                -- Night khatam hote hi naye pedon ke liye list reset karega
                 if wasNight then
                     ChoppedTrees = {}
                     wasNight = false
-                    task.wait(1.5) -- Naye ped spawn hone ka chhota wait
+                    task.wait(1)
                 end
 
                 local char = LocalPlayer.Character
@@ -153,7 +164,6 @@ ChocTab:CreateToggle({
                 if hrp then
                     local treeModel, treePart = FindChocolateTree()
                     if treeModel and treePart then
-                        -- Equip Axe if in Backpack
                         local tool = char:FindFirstChildOfClass("Tool")
                         if not tool then
                             local bpTool = LocalPlayer.Backpack:FindFirstChildOfClass("Tool")
@@ -164,27 +174,32 @@ ChocTab:CreateToggle({
                         end
 
                         local startTime = tick()
-                        -- Chop until tree cut, 12s max, OR Night starts!
-                        while AutoChocolate and not IsTreeCut(treeModel, treePart) and (tick() - startTime < 12) do
+                        while AutoChocolate and not IsTreeCut(treeModel, treePart) and (tick() - startTime < 4) do
                             if PauseAtNight and IsNightTime() then
                                 break
                             end
-                            hrp.CFrame = treePart.CFrame * CFrame.new(0, 2, 4)
+                            hrp.CFrame = treePart.CFrame * CFrame.new(0, 2, 3.5)
                             if tool and tool.Parent == char then
                                 tool:Activate()
                             end
                             game:GetService("VirtualUser"):ClickButton1(Vector2.new(500, 500))
-                            task.wait(SafeMode and (math.random(15, 25) / 100) or 0.08)
+                            task.wait(SafeMode and 0.12 or 0.05)
                         end
 
-                        -- Sirf tab cut mark karega agar raat ki wajah se beech mein nahi ruka
                         if not (PauseAtNight and IsNightTime()) then
                             ChoppedTrees[treeModel] = true
+                        end
+                    else
+                        local tz = workspace:FindFirstChild("Lobby") and workspace.Lobby:FindFirstChild("TreeZones")
+                        local z1 = tz and tz:FindFirstChild(SelectedZones[1] or "Zone1")
+                        local spot = z1 and z1:FindFirstChild("TreeSpots") and z1.TreeSpots:FindFirstChildWhichIsA("BasePart")
+                        if spot and (hrp.Position - spot.Position).Magnitude > 150 then
+                            hrp.CFrame = spot.CFrame * CFrame.new(0, 5, 0)
                         end
                     end
                 end
             end)
-            task.wait(SafeMode and 0.5 or 0.15)
+            task.wait(0.15)
          end
       end)
    end,
