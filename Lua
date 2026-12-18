@@ -75,7 +75,7 @@ RunService.Heartbeat:Connect(function()
     end
 end)
 
--- Helper: Check if it is Night time (only when Lighting gets dark)
+-- Helper: Check if it is Night time
 local function IsNightTime()
     local ct = Lighting.ClockTime
     if ct >= 20 or ct <= 4 then
@@ -129,7 +129,7 @@ local function HasChocolateMutation(obj)
     return false
 end
 
--- Helper: Get visible trunk part (avoids invisible hitboxes)
+-- Helper: Get visible trunk part
 local function GetValidTreePart(item)
     if item:IsA("BasePart") and item.Transparency < 0.8 then
         return item
@@ -269,7 +269,7 @@ ChocTab:CreateToggle({
 local FarmTab = Window:CreateTab("Combat & Farm", 4483362458)
 
 FarmTab:CreateToggle({
-   Name = "Player Hit Aura (Bat Only)",
+   Name = "Player Hit Aura (Bat Only - 360)",
    CurrentValue = false,
    Callback = function(Value)
       BatAuraEnabled = Value
@@ -280,7 +280,6 @@ FarmTab:CreateToggle({
                 local hrp = char and char:FindFirstChild("HumanoidRootPart")
                 local tool = char and char:FindFirstChildOfClass("Tool")
 
-                -- Sirf tab chalega jab haath mein "Bat" equip ho
                 if hrp and tool and string.find(string.lower(tool.Name), "bat") then
                     local targetFound = false
                     for _, plr in ipairs(Players:GetPlayers()) do
@@ -288,3 +287,5 @@ FarmTab:CreateToggle({
                             local targetHrp = plr.Character:FindFirstChild("HumanoidRootPart")
                             local targetHum = plr.Character:FindFirstChildOfClass("Humanoid")
                             if targetHrp and targetHum and targetHum.Health > 0 then
+                                local dist = (hrp.Position - targetHrp.Position).Magnitude
+                                if dist <= BatAuraRange then
