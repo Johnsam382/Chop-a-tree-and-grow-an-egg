@@ -1,291 +1,202 @@
-local Rayfield
-local ok, res = pcall(function()
-    return loadstring(game:HttpGet("https://sirius." .. "menu/rayfield"))()
-end)
-if ok and res then
-    Rayfield = res
-else
-    Rayfield = loadstring(game:HttpGet("https://raw." .. "https://githubusercontent.com"))()
-end
 
-local Window = Rayfield:CreateWindow({
-   Name = "Chop a Tree Hub",
-   LoadingTitle = "Loading Keyless Hub...",
-   LoadingSubtitle = "By Johnsam382",
-   KeySystem = false
-})
+--[[
+    CHOP A TREE HUB V2
+    PURPLE EDITION
+    By Johnsam382
 
--- VARIABLES
+    Standalone UI / Controller
+]]
+
 local Players = game:GetService("Players")
-local Lighting = game:GetService("Lighting")
-local RunService = game:GetService("RunService")
-local LocalPlayer = Players.LocalPlayer
-local SelectedZones = {"Zone1", "Zone2", "Zone3", "Zone4", "Zone5"}
-local AutoChocolate = false
-local SafeMode = true
-local PauseAtNight = true
-local ChoppedTrees = {}
+local Player = Players.LocalPlayer
 
-local SpeedEnabled = false
-local TargetSpeed = 50
-local SpeedConn = nil
+local State = {
+    NormalFarm = false,
+    ChocolateFarm = false,
+    SpeedLock = false,
+    BatAura = false,
+    SafeDelay = true
+}
 
-local BatAuraEnabled = false
-local BatAuraRange = 25
+local NightPause = true -- Hidden, always ON
 
--- Generate Zone1 to Zone25 list
-local AllZones = {}
+local NormalZones = {}
+local ChocolateZones = {}
+
 for i = 1, 25 do
-    table.insert(AllZones, "Zone" .. tostring(i))
+    NormalZones[i] = false
+    ChocolateZones[i] = false
 end
 
--- Helper: Instant Speed Lock Function
-local function ApplySpeedLock(char)
-    if not char then return end
-    local hum = char:WaitForChild("Humanoid", 5)
-    if not hum then return end
+-- GUI
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "ChopATreeV2"
+Gui.ResetOnSpawn = false
 
-    if SpeedConn then
-        SpeedConn:Disconnect()
-        SpeedConn = nil
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.fromOffset(310, 480)
+Frame.Position = UDim2.new(0.5, -155, 0.5, -240)
+Frame.BackgroundColor3 = Color3.fromRGB(24, 12, 42)
+Frame.BorderSizePixel = 0
+Frame.Parent = Gui
+
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 14)
+Corner.Parent = Frame
+
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = Color3.fromRGB(160, 90, 255)
+Stroke.Thickness = 2
+Stroke.Parent = Frame
+
+local function Label(parent, text, size, position)
+    local obj = Instance.new("TextLabel")
+    obj.Size = size
+    obj.Position = position
+    obj.BackgroundTransparency = 1
+    obj.Text = text
+    obj.TextColor3 = Color3.fromRGB(230, 210, 255)
+    obj.TextSize = 15
+    obj.Font = Enum.Font.GothamBold
+    obj.Parent = parent
+    return obj
+end
+
+Label(Frame, "CHOP A TREE HUB V2", UDim2.new(1,0,0,40), UDim2.new())
+
+Label(Frame, "PURPLE EDITION | JOHNSAM382",
+    UDim2.new(1,0,0,20), UDim2.fromOffset(0,35))
+
+local Content = Instance.new("ScrollingFrame")
+Content.Size = UDim2.new(1,-20,1,-125)
+Content.Position = UDim2.fromOffset(10,65)
+Content.BackgroundTransparency = 1
+Content.BorderSizePixel = 0
+Content.ScrollBarThickness = 4
+Content.CanvasSize = UDim2.new(0,0,0,1100)
+Content.Parent = Frame
+
+local function MakeButton(text, callback, parent)
+    local Button = Instance.new("TextButton")
+    Button.Size = UDim2.new(1,-5,0,35)
+    Button.BackgroundColor3 = Color3.fromRGB(75,35,120)
+    Button.TextColor3 = Color3.new(1,1,1)
+    Button.TextSize = 13
+    Button.Font = Enum.Font.GothamBold
+    Button.Text = text
+    Button.Parent = parent
+
+    local C = Instance.new("UICorner")
+    C.CornerRadius = UDim.new(0,7)
+    C.Parent = Button
+
+    Button.MouseButton1Click:Connect(callback)
+    return Button
+end
+
+local Y = 0
+local Controls = {}
+
+local function AddToggle(name, key)
+    Label(Content, name, UDim2.new(1,0,0,25),
+        UDim2.fromOffset(0,Y))
+
+    Y = Y + 25
+
+    local button
+    button = MakeButton("OFF", function()
+        State[key] = not State[key]
+        button.Text = State[key] and "ON" or "OFF"
+        button.BackgroundColor3 = State[key]
+            and Color3.fromRGB(125,65,200)
+            or Color3.fromRGB(75,35,120)
+    end, Content)
+
+    button.Position = UDim2.fromOffset(0,Y)
+    Controls[key] = button
+    Y = Y + 43
+end
+
+AddToggle("NORMAL AUTO FARM", "NormalFarm")
+AddToggle("CHOCOLATE AUTO FARM", "ChocolateFarm")
+AddToggle("SPEED LOCK", "SpeedLock")
+AddToggle("BAT AURA", "BatAura")
+AddToggle("SAFE DELAY", "SafeDelay")
+
+local function AddZoneSelector(title, zoneTable)
+    Label(Content, title, UDim2.new(1,0,0,28),
+        UDim2.fromOffset(0,Y))
+
+    Y = Y + 30
+
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1,0,0,115)
+    container.Position = UDim2.fromOffset(0,Y)
+    container.BackgroundTransparency = 1
+    container.Parent = Content
+
+    local grid = Instance.new("UIGridLayout")
+    grid.CellSize = UDim2.fromOffset(47,29)
+    grid.CellPadding = UDim2.fromOffset(4,4)
+    grid.Parent = container
+
+    for i = 1,25 do
+        local b = Instance.new("TextButton")
+        b.Text = "Z"..i
+        b.TextSize = 11
+        b.Font = Enum.Font.GothamBold
+        b.TextColor3 = Color3.new(1,1,1)
+        b.BackgroundColor3 = Color3.fromRGB(55,35,75)
+        b.Parent = container
+
+        b.MouseButton1Click:Connect(function()
+            zoneTable[i] = not zoneTable[i]
+            b.BackgroundColor3 = zoneTable[i]
+                and Color3.fromRGB(145,75,220)
+                or Color3.fromRGB(55,35,75)
+        end)
     end
 
-    if SpeedEnabled then
-        hum.WalkSpeed = TargetSpeed
-    end
+    Y = Y + 125
+end
 
-    SpeedConn = hum:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
-        if SpeedEnabled and hum.WalkSpeed ~= TargetSpeed then
-            hum.WalkSpeed = TargetSpeed
+AddZoneSelector("NORMAL FARM ZONES", NormalZones)
+AddZoneSelector("CHOCOLATE FARM ZONES", ChocolateZones)
+
+-- Hidden Night Pause: always ON
+local function IsNight()
+    local t = game:GetService("Lighting").ClockTime
+    return t >= 20 or t <= 4
+end
+
+-- Stop All
+local Stop = Instance.new("TextButton")
+Stop.Size = UDim2.new(1,-20,0,42)
+Stop.Position = UDim2.new(0,10,1,-52)
+Stop.BackgroundColor3 = Color3.fromRGB(200,35,45)
+Stop.Text = "STOP ALL"
+Stop.TextColor3 = Color3.new(1,1,1)
+Stop.TextSize = 16
+Stop.Font = Enum.Font.GothamBold
+Stop.Parent = Frame
+
+local SC = Instance.new("UICorner")
+SC.CornerRadius = UDim.new(0,9)
+SC.Parent = Stop
+
+Stop.MouseButton1Click:Connect(function()
+    for key in pairs(State) do
+        State[key] = false
+        if Controls[key] then
+            Controls[key].Text = "OFF"
+            Controls[key].BackgroundColor3 =
+                Color3.fromRGB(75,35,120)
         end
-    end)
-end
-
-LocalPlayer.CharacterAdded:Connect(ApplySpeedLock)
-if LocalPlayer.Character then
-    ApplySpeedLock(LocalPlayer.Character)
-end
-
-RunService.Heartbeat:Connect(function()
-    if SpeedEnabled and LocalPlayer.Character then
-        local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-        if hum and hum.WalkSpeed ~= TargetSpeed then
-            hum.WalkSpeed = TargetSpeed
-        end
     end
+
+    print("STOP ALL: All features disabled")
 end)
 
--- Helper: Check if it is Night time
-local function IsNightTime()
-    local ct = Lighting.ClockTime
-    if ct >= 20 or ct <= 4 then
-        return true
-    end
-    return false
-end
+Gui.Parent = Player:WaitForChild("PlayerGui")
 
--- Helper: Check if tree is already chopped/invisible
-local function IsTreeCut(treeModel, treePart)
-    if not treeModel or not treeModel.Parent or not treePart or not treePart.Parent then
-        return true
-    end
-    if ChoppedTrees[treeModel] then
-        return true
-    end
-    if treePart.Transparency >= 0.8 then
-        return true
-    end
-    for attrName, attrVal in pairs(treeModel:GetAttributes()) do
-        local low = string.lower(tostring(attrName))
-        if (low == "chopped" or low == "cut" or low == "dead" or low == "harvested") and attrVal == true then
-            return true
-        end
-        if low == "health" and tonumber(attrVal) and tonumber(attrVal) <= 0 then
-            return true
-        end
-    end
-    return false
-end
-
--- Helper: Check if object or its children have "Chocolate"
-local function HasChocolateMutation(obj)
-    if string.find(string.lower(obj.Name), "chocolate") then return true end
-    for attrName, attrVal in pairs(obj:GetAttributes()) do
-        if string.find(string.lower(tostring(attrName)), "chocolate") or string.find(string.lower(tostring(attrVal)), "chocolate") then
-            return true
-        end
-    end
-    for _, desc in ipairs(obj:GetDescendants()) do
-        if desc:IsA("TextLabel") and string.find(string.lower(desc.Text), "chocolate") then
-            return true
-        end
-        if desc:IsA("StringValue") and string.find(string.lower(desc.Value), "chocolate") then
-            return true
-        end
-        if string.find(string.lower(desc.Name), "chocolate") then
-            return true
-        end
-    end
-    return false
-end
-
--- Helper: Get visible trunk part
-local function GetValidTreePart(item)
-    if item:IsA("BasePart") and item.Transparency < 0.8 then
-        return item
-    end
-    for _, desc in ipairs(item:GetDescendants()) do
-        if desc:IsA("BasePart") and desc.Transparency < 0.8 and desc.Name ~= "TreeSpot" then
-            return desc
-        end
-    end
-    return nil
-end
-
--- Helper: Find Chocolate Tree in Selected Zones
-local function FindChocolateTree()
-    local tz = workspace:FindFirstChild("Lobby") and workspace.Lobby:FindFirstChild("TreeZones")
-    if not tz then return nil end
-
-    for _, zoneName in ipairs(SelectedZones) do
-        local zoneFolder = tz:FindFirstChild(zoneName)
-        if zoneFolder then
-            for _, item in ipairs(zoneFolder:GetDescendants()) do
-                if (item:IsA("Model") or item:IsA("BasePart")) and item.Name ~= "TreeSpot" and item.Name ~= "TreeSpots" then
-                    if not ChoppedTrees[item] and HasChocolateMutation(item) then
-                        local part = GetValidTreePart(item)
-                        if part and not IsTreeCut(item, part) then
-                            return item, part
-                        end
-                    end
-                end
-            end
-        end
-    end
-    return nil
-end
-
--- TAB 1: CHOCOLATE FARM
-local ChocTab = Window:CreateTab("Chocolate Farm", 4483362458)
-
-ChocTab:CreateDropdown({
-   Name = "Select Zones (Areas)",
-   Options = AllZones,
-   CurrentOption = {"Zone1", "Zone2", "Zone3", "Zone4", "Zone5"},
-   MultipleOptions = true,
-   Flag = "ZoneSelector",
-   Callback = function(Options)
-      SelectedZones = Options
-   end,
-})
-
-ChocTab:CreateToggle({
-   Name = "Auto Chop Chocolate Trees Only",
-   CurrentValue = false,
-   Callback = function(Value)
-      AutoChocolate = Value
-      if Value then
-         ChoppedTrees = {}
-      end
-      task.spawn(function()
-         local wasNight = false
-         while AutoChocolate do
-            pcall(function()
-                if PauseAtNight and IsNightTime() then
-                    wasNight = true
-                    task.wait(0.5)
-                    return
-                end
-
-                if wasNight then
-                    ChoppedTrees = {}
-                    wasNight = false
-                    task.wait(1)
-                end
-
-                local char = LocalPlayer.Character
-                local hrp = char and char:FindFirstChild("HumanoidRootPart")
-                if hrp then
-                    local treeModel, treePart = FindChocolateTree()
-                    if treeModel and treePart then
-                        local tool = char:FindFirstChildOfClass("Tool")
-                        if not tool then
-                            local bpTool = LocalPlayer.Backpack:FindFirstChildOfClass("Tool")
-                            if bpTool then
-                                char.Humanoid:EquipTool(bpTool)
-                                tool = bpTool
-                            end
-                        end
-
-                        local startTime = tick()
-                        while AutoChocolate and not IsTreeCut(treeModel, treePart) and (tick() - startTime < 4) do
-                            if PauseAtNight and IsNightTime() then
-                                break
-                            end
-                            hrp.CFrame = treePart.CFrame * CFrame.new(0, 2, 3.5)
-                            if tool and tool.Parent == char then
-                                tool:Activate()
-                            end
-                            game:GetService("VirtualUser"):ClickButton1(Vector2.new(500, 500))
-                            task.wait(SafeMode and 0.12 or 0.05)
-                        end
-
-                        if not (PauseAtNight and IsNightTime()) then
-                            ChoppedTrees[treeModel] = true
-                        end
-                    else
-                        local tz = workspace:FindFirstChild("Lobby") and workspace.Lobby:FindFirstChild("TreeZones")
-                        local z1 = tz and tz:FindFirstChild(SelectedZones[1] or "Zone1")
-                        local spot = z1 and z1:FindFirstChild("TreeSpots") and z1.TreeSpots:FindFirstChildWhichIsA("BasePart")
-                        if spot and (hrp.Position - spot.Position).Magnitude > 150 then
-                            hrp.CFrame = spot.CFrame * CFrame.new(0, 5, 0)
-                        end
-                    end
-                end
-            end)
-            task.wait(0.15)
-         end
-      end)
-   end,
-})
-
-ChocTab:CreateToggle({
-   Name = "Pause at Night (Safe Zone Fix)",
-   CurrentValue = true,
-   Callback = function(Value)
-      PauseAtNight = Value
-   end,
-})
-
-ChocTab:CreateToggle({
-   Name = "Safe Delay (Anti-Ban / Human Speed)",
-   CurrentValue = true,
-   Callback = function(Value)
-      SafeMode = Value
-   end,
-})
-
--- TAB 2: COMBAT & FARM
-local FarmTab = Window:CreateTab("Combat & Farm", 4483362458)
-
-FarmTab:CreateToggle({
-   Name = "Player Hit Aura (Bat Only - 360)",
-   CurrentValue = false,
-   Callback = function(Value)
-      BatAuraEnabled = Value
-      task.spawn(function()
-         while BatAuraEnabled do
-            pcall(function()
-                local char = LocalPlayer.Character
-                local hrp = char and char:FindFirstChild("HumanoidRootPart")
-                local tool = char and char:FindFirstChildOfClass("Tool")
-
-                if hrp and tool and string.find(string.lower(tool.Name), "bat") then
-                    local targetFound = false
-                    for _, plr in ipairs(Players:GetPlayers()) do
-                        if plr ~= LocalPlayer and plr.Character then
-                            local targetHrp = plr.Character:FindFirstChild("HumanoidRootPart")
-                            local targetHum = plr.Character:FindFirstChildOfClass("Humanoid")
-                            if targetHrp and targetHum and targetHum.Health > 0 then
-                                local dist = (hrp.Position - targetHrp.Position).Magnitude
-                                if dist <= BatAuraRange then
+print("Chop A Tree Hub V2 UI Loaded")
