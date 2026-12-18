@@ -1,24 +1,28 @@
 
 --[[
-    CHOP A TREE HUB V2
-    PURPLE EDITION
+    CHOP A TREE HUB V3
+    ARSENIC STYLE EDITION
     By Johnsam382
 
-    Standalone UI / Controller
+    LocalScript - UI and selection controller
 ]]
 
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+
 local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
 
 local State = {
     NormalFarm = false,
     ChocolateFarm = false,
     SpeedLock = false,
     BatAura = false,
-    SafeDelay = true
+    SafeDelay = true,
+    CustomWalkSpeed = true,
+    CustomJumpPower = false,
 }
-
-local NightPause = true -- Hidden, always ON
 
 local NormalZones = {}
 local ChocolateZones = {}
@@ -28,175 +32,862 @@ for i = 1, 25 do
     ChocolateZones[i] = false
 end
 
+local Selected = {
+    Zone = "Zone 1 - Apple Orchard",
+    MovementMode = "Instant (Vuln Ragdoll)",
+}
+
+local WalkSpeed = 92
+local JumpPower = 50
+
+local Blue = Color3.fromRGB(38, 105, 190)
+local Dark = Color3.fromRGB(3, 12, 27)
+local Panel = Color3.fromRGB(7, 20, 40)
+local Card = Color3.fromRGB(12, 29, 54)
+local Text = Color3.fromRGB(220, 235, 255)
+local Muted = Color3.fromRGB(115, 137, 165)
+local Green = Color3.fromRGB(35, 150, 105)
+
 -- GUI
 local Gui = Instance.new("ScreenGui")
-Gui.Name = "ChopATreeV2"
+Gui.Name = "ChopATreeArsenic"
 Gui.ResetOnSpawn = false
+Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+Gui.Parent = PlayerGui
 
-local Frame = Instance.new("Frame")
-Frame.Size = UDim2.fromOffset(310, 480)
-Frame.Position = UDim2.new(0.5, -155, 0.5, -240)
-Frame.BackgroundColor3 = Color3.fromRGB(24, 12, 42)
-Frame.BorderSizePixel = 0
-Frame.Parent = Gui
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Size = UDim2.fromOffset(900, 560)
+Main.Position = UDim2.new(0.5, -450, 0.5, -280)
+Main.BackgroundColor3 = Dark
+Main.BorderSizePixel = 0
+Main.ClipsDescendants = true
+Main.Parent = Gui
 
-local Corner = Instance.new("UICorner")
-Corner.CornerRadius = UDim.new(0, 14)
-Corner.Parent = Frame
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 20)
+mainCorner.Parent = Main
 
-local Stroke = Instance.new("UIStroke")
-Stroke.Color = Color3.fromRGB(160, 90, 255)
-Stroke.Thickness = 2
-Stroke.Parent = Frame
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(25, 65, 120)
+mainStroke.Thickness = 1.5
+mainStroke.Parent = Main
 
-local function Label(parent, text, size, position)
-    local obj = Instance.new("TextLabel")
-    obj.Size = size
-    obj.Position = position
-    obj.BackgroundTransparency = 1
-    obj.Text = text
-    obj.TextColor3 = Color3.fromRGB(230, 210, 255)
-    obj.TextSize = 15
-    obj.Font = Enum.Font.GothamBold
-    obj.Parent = parent
-    return obj
+local Scale = Instance.new("UIScale")
+Scale.Parent = Main
+
+local function UpdateScale()
+    local camera = workspace.CurrentCamera
+    if not camera then return end
+
+    local viewport = camera.ViewportSize
+    Scale.Scale = math.min(
+        1,
+        (viewport.X - 20) / 900,
+        (viewport.Y - 20) / 560
+    )
 end
 
-Label(Frame, "CHOP A TREE HUB V2", UDim2.new(1,0,0,40), UDim2.new())
+UpdateScale()
 
-Label(Frame, "PURPLE EDITION | JOHNSAM382",
-    UDim2.new(1,0,0,20), UDim2.fromOffset(0,35))
+if workspace.CurrentCamera then
+    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateScale)
+end
 
+-- Header
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 90)
+Header.BackgroundColor3 = Color3.fromRGB(2, 9, 22)
+Header.BorderSizePixel = 0
+Header.Parent = Main
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 20)
+headerCorner.Parent = Header
+
+local HeaderTitle = Instance.new("TextLabel")
+HeaderTitle.Position = UDim2.fromOffset(70, 17)
+HeaderTitle.Size = UDim2.fromOffset(400, 35)
+HeaderTitle.BackgroundTransparency = 1
+HeaderTitle.Text = "A   Chop A Tree Hub"
+HeaderTitle.TextColor3 = Text
+HeaderTitle.TextSize = 25
+HeaderTitle.Font = Enum.Font.GothamBold
+HeaderTitle.TextXAlignment = Enum.TextXAlignment.Left
+HeaderTitle.Parent = Header
+
+local Subtitle = Instance.new("TextLabel")
+Subtitle.Position = UDim2.fromOffset(71, 51)
+Subtitle.Size = UDim2.fromOffset(400, 23)
+Subtitle.BackgroundTransparency = 1
+Subtitle.Text = "Chop a Tree & Grow an Egg"
+Subtitle.TextColor3 = Muted
+Subtitle.TextSize = 14
+Subtitle.Font = Enum.Font.Gotham
+Subtitle.TextXAlignment = Enum.TextXAlignment.Left
+Subtitle.Parent = Header
+
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.fromOffset(45, 42)
+Close.Position = UDim2.new(1, -60, 0, 24)
+Close.BackgroundTransparency = 1
+Close.Text = "×"
+Close.TextColor3 = Muted
+Close.TextSize = 34
+Close.Font = Enum.Font.Gotham
+Close.Parent = Header
+
+local Minimize = Instance.new("TextButton")
+Minimize.Size = UDim2.fromOffset(40, 42)
+Minimize.Position = UDim2.new(1, -105, 0, 24)
+Minimize.BackgroundTransparency = 1
+Minimize.Text = "−"
+Minimize.TextColor3 = Muted
+Minimize.TextSize = 30
+Minimize.Font = Enum.Font.Gotham
+Minimize.Parent = Header
+
+-- Dragging
+do
+    local dragging = false
+    local dragStart, startPosition
+
+    Header.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPosition = Main.Position
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (
+            input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch
+        ) then
+            local delta = input.Position - dragStart
+            Main.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y
+            )
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
+
+-- Sidebar
+local Sidebar = Instance.new("Frame")
+Sidebar.Position = UDim2.fromOffset(0, 90)
+Sidebar.Size = UDim2.new(0, 225, 1, -90)
+Sidebar.BackgroundColor3 = Color3.fromRGB(4, 15, 32)
+Sidebar.BorderSizePixel = 0
+Sidebar.Parent = Main
+
+local SideTitle = Instance.new("TextLabel")
+SideTitle.Position = UDim2.fromOffset(22, 22)
+SideTitle.Size = UDim2.new(1, -30, 0, 30)
+SideTitle.BackgroundTransparency = 1
+SideTitle.Text = "World & Settings"
+SideTitle.TextColor3 = Muted
+SideTitle.TextSize = 17
+SideTitle.Font = Enum.Font.Gotham
+SideTitle.TextXAlignment = Enum.TextXAlignment.Left
+SideTitle.Parent = Sidebar
+
+local SideButtons = Instance.new("Frame")
+SideButtons.Position = UDim2.fromOffset(10, 65)
+SideButtons.Size = UDim2.new(1, -20, 0, 300)
+SideButtons.BackgroundTransparency = 1
+SideButtons.Parent = Sidebar
+
+local sideLayout = Instance.new("UIListLayout")
+sideLayout.Padding = UDim.new(0, 8)
+sideLayout.Parent = SideButtons
+
+-- User profile
+local Profile = Instance.new("TextLabel")
+Profile.Position = UDim2.new(0, 20, 1, -65)
+Profile.Size = UDim2.new(1, -30, 0, 42)
+Profile.BackgroundTransparency = 1
+Profile.Text = "👤   " .. Player.DisplayName
+Profile.TextColor3 = Text
+Profile.TextSize = 17
+Profile.Font = Enum.Font.GothamMedium
+Profile.TextXAlignment = Enum.TextXAlignment.Left
+Profile.Parent = Sidebar
+
+-- Content
 local Content = Instance.new("ScrollingFrame")
-Content.Size = UDim2.new(1,-20,1,-125)
-Content.Position = UDim2.fromOffset(10,65)
+Content.Position = UDim2.fromOffset(240, 105)
+Content.Size = UDim2.new(1, -260, 1, -125)
 Content.BackgroundTransparency = 1
 Content.BorderSizePixel = 0
 Content.ScrollBarThickness = 4
-Content.CanvasSize = UDim2.new(0,0,0,1100)
-Content.Parent = Frame
+Content.ScrollBarImageColor3 = Blue
+Content.CanvasSize = UDim2.new(0, 0, 0, 0)
+Content.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Content.Parent = Main
 
-local function MakeButton(text, callback, parent)
-    local Button = Instance.new("TextButton")
-    Button.Size = UDim2.new(1,-5,0,35)
-    Button.BackgroundColor3 = Color3.fromRGB(75,35,120)
-    Button.TextColor3 = Color3.new(1,1,1)
-    Button.TextSize = 13
-    Button.Font = Enum.Font.GothamBold
-    Button.Text = text
-    Button.Parent = parent
+local ContentLayout = Instance.new("UIListLayout")
+ContentLayout.Padding = UDim.new(0, 10)
+ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ContentLayout.Parent = Content
 
-    local C = Instance.new("UICorner")
-    C.CornerRadius = UDim.new(0,7)
-    C.Parent = Button
+local ContentPadding = Instance.new("UIPadding")
+ContentPadding.PaddingBottom = UDim.new(0, 20)
+ContentPadding.PaddingRight = UDim.new(0, 8)
+ContentPadding.Parent = Content
 
-    Button.MouseButton1Click:Connect(callback)
-    return Button
+local function Corner(obj, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius or 10)
+    c.Parent = obj
 end
 
-local Y = 0
+local function MakeLabel(parent, title, order)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -5, 0, 28)
+    label.BackgroundTransparency = 1
+    label.Text = title
+    label.TextColor3 = Muted
+    label.TextSize = 16
+    label.Font = Enum.Font.GothamMedium
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.LayoutOrder = order or 0
+    label.Parent = parent
+    return label
+end
+
+local function MakeCard(parent, height, order)
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(1, -5, 0, height)
+    card.BackgroundColor3 = Card
+    card.BorderSizePixel = 0
+    card.LayoutOrder = order or 0
+    card.Parent = parent
+    Corner(card, 13)
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(29, 72, 130)
+    stroke.Thickness = 1.3
+    stroke.Parent = card
+
+    return card
+end
+
+local function MakeButton(parent, title, callback, height)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, -5, 0, height or 48)
+    button.BackgroundColor3 = Card
+    button.Text = title
+    button.TextColor3 = Text
+    button.TextSize = 16
+    button.Font = Enum.Font.GothamMedium
+    button.AutoButtonColor = false
+    button.Parent = parent
+    Corner(button, 12)
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(35, 85, 150)
+    stroke.Thickness = 1.2
+    stroke.Parent = button
+
+    button.MouseButton1Click:Connect(callback)
+    return button
+end
+
+local Pages = {}
+local CurrentPage = nil
+
+local function CreatePage(name)
+    local page = Instance.new("Frame")
+    page.Name = name
+    page.Size = UDim2.new(1, 0, 0, 0)
+    page.AutomaticSize = Enum.AutomaticSize.Y
+    page.BackgroundTransparency = 1
+    page.Visible = false
+    page.Parent = Content
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 10)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = page
+
+    Pages[name] = page
+    return page
+end
+
+local function ShowPage(name)
+    CurrentPage = name
+
+    for pageName, page in pairs(Pages) do
+        page.Visible = pageName == name
+    end
+
+    for _, button in pairs(SideButtons:GetChildren()) do
+        if button:IsA("TextButton") then
+            local active = button:GetAttribute("PageName") == name
+            button.BackgroundColor3 = active
+                and Color3.fromRGB(12, 39, 72)
+                or Color3.fromRGB(4, 15, 32)
+            button.TextColor3 = active and Text or Muted
+        end
+    end
+
+    Content.CanvasPosition = Vector2.new(0, 0)
+end
+
+local function AddNavigation(name, icon)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, 0, 0, 48)
+    button.BackgroundColor3 = Color3.fromRGB(4, 15, 32)
+    button.Text = icon .. "   " .. name
+    button.TextColor3 = Muted
+    button.TextSize = 15
+    button.Font = Enum.Font.GothamMedium
+    button.TextXAlignment = Enum.TextXAlignment.Left
+    button.AutoButtonColor = false
+    button.Parent = SideButtons
+    button:SetAttribute("PageName", name)
+    Corner(button, 12)
+
+    local pad = Instance.new("UIPadding")
+    pad.PaddingLeft = UDim.new(0, 13)
+    pad.Parent = button
+
+    button.MouseButton1Click:Connect(function()
+        ShowPage(name)
+    end)
+end
+
+-- Toggle controls
 local Controls = {}
 
-local function AddToggle(name, key)
-    Label(Content, name, UDim2.new(1,0,0,25),
-        UDim2.fromOffset(0,Y))
+local function AddToggle(parent, title, key, order)
+    local card = MakeCard(parent, 64, order)
 
-    Y = Y + 25
+    local label = Instance.new("TextLabel")
+    label.Position = UDim2.fromOffset(20, 0)
+    label.Size = UDim2.new(1, -110, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = title
+    label.TextColor3 = Text
+    label.TextSize = 16
+    label.Font = Enum.Font.GothamMedium
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = card
 
-    local button
-    button = MakeButton("OFF", function()
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.fromOffset(74, 34)
+    button.Position = UDim2.new(1, -92, 0.5, -17)
+    button.BackgroundColor3 = State[key] and Blue or Color3.fromRGB(27, 48, 76)
+    button.Text = State[key] and "ON" or "OFF"
+    button.TextColor3 = Text
+    button.TextSize = 13
+    button.Font = Enum.Font.GothamBold
+    button.Parent = card
+    Corner(button, 20)
+
+    Controls[key] = button
+
+    button.MouseButton1Click:Connect(function()
         State[key] = not State[key]
         button.Text = State[key] and "ON" or "OFF"
         button.BackgroundColor3 = State[key]
-            and Color3.fromRGB(125,65,200)
-            or Color3.fromRGB(75,35,120)
-    end, Content)
-
-    button.Position = UDim2.fromOffset(0,Y)
-    Controls[key] = button
-    Y = Y + 43
+            and Blue
+            or Color3.fromRGB(27, 48, 76)
+    end)
 end
 
-AddToggle("NORMAL AUTO FARM", "NormalFarm")
-AddToggle("CHOCOLATE AUTO FARM", "ChocolateFarm")
-AddToggle("SPEED LOCK", "SpeedLock")
-AddToggle("BAT AURA", "BatAura")
-AddToggle("SAFE DELAY", "SafeDelay")
+-- Searchable selection dropdown
+local function AddDropdown(parent, title, options, selected, multi, order, onChange)
+    MakeLabel(parent, title, order)
 
-local function AddZoneSelector(title, zoneTable)
-    Label(Content, title, UDim2.new(1,0,0,28),
-        UDim2.fromOffset(0,Y))
+    local holder = Instance.new("Frame")
+    holder.Size = UDim2.new(1, -5, 0, 52)
+    holder.BackgroundTransparency = 1
+    holder.LayoutOrder = (order or 0) + 1
+    holder.Parent = parent
 
-    Y = Y + 30
+    local selectedText = Instance.new("TextButton")
+    selectedText.Size = UDim2.new(1, 0, 1, 0)
+    selectedText.BackgroundColor3 = Card
+    selectedText.TextColor3 = Text
+    selectedText.TextSize = 15
+    selectedText.Font = Enum.Font.Gotham
+    selectedText.TextXAlignment = Enum.TextXAlignment.Left
+    selectedText.AutoButtonColor = false
+    selectedText.Parent = holder
+    Corner(selectedText, 12)
 
-    local container = Instance.new("Frame")
-    container.Size = UDim2.new(1,0,0,115)
-    container.Position = UDim2.fromOffset(0,Y)
-    container.BackgroundTransparency = 1
-    container.Parent = Content
+    local outline = Instance.new("UIStroke")
+    outline.Color = Color3.fromRGB(35, 85, 150)
+    outline.Thickness = 1.3
+    outline.Parent = selectedText
 
-    local grid = Instance.new("UIGridLayout")
-    grid.CellSize = UDim2.fromOffset(47,29)
-    grid.CellPadding = UDim2.fromOffset(4,4)
-    grid.Parent = container
+    local pad = Instance.new("UIPadding")
+    pad.PaddingLeft = UDim.new(0, 18)
+    pad.PaddingRight = UDim.new(0, 15)
+    pad.Parent = selectedText
 
-    for i = 1,25 do
-        local b = Instance.new("TextButton")
-        b.Text = "Z"..i
-        b.TextSize = 11
-        b.Font = Enum.Font.GothamBold
-        b.TextColor3 = Color3.new(1,1,1)
-        b.BackgroundColor3 = Color3.fromRGB(55,35,75)
-        b.Parent = container
+    local function UpdateText()
+        local value
 
-        b.MouseButton1Click:Connect(function()
-            zoneTable[i] = not zoneTable[i]
-            b.BackgroundColor3 = zoneTable[i]
-                and Color3.fromRGB(145,75,220)
-                or Color3.fromRGB(55,35,75)
-        end)
+        if multi then
+            local count = 0
+            for _, option in ipairs(options) do
+                if selected[option] then
+                    count += 1
+                end
+            end
+            value = count > 0 and (count .. " selected") or "Select options"
+        else
+            value = selected or "Select option"
+        end
+
+        selectedText.Text = value .. "                         ⌄"
     end
 
-    Y = Y + 125
+    UpdateText()
+
+    local popup
+    local function ClosePopup()
+        if popup then
+            popup:Destroy()
+            popup = nil
+        end
+    end
+
+    selectedText.MouseButton1Click:Connect(function()
+        if popup then
+            ClosePopup()
+            return
+        end
+
+        popup = Instance.new("Frame")
+        popup.Size = UDim2.new(0, holder.AbsoluteSize.X, 0, 230)
+        popup.Position = UDim2.fromOffset(
+            holder.AbsolutePosition.X - Main.AbsolutePosition.X,
+            holder.AbsolutePosition.Y - Main.AbsolutePosition.Y + 55
+        )
+        popup.BackgroundColor3 = Color3.fromRGB(5, 18, 37)
+        popup.BorderSizePixel = 0
+        popup.ZIndex = 20
+        popup.Parent = Main
+        Corner(popup, 12)
+
+        local outlinePopup = Instance.new("UIStroke")
+        outlinePopup.Color = Blue
+        outlinePopup.Thickness = 1.5
+        outlinePopup.Parent = popup
+
+        local search = Instance.new("TextBox")
+        search.Position = UDim2.fromOffset(10, 10)
+        search.Size = UDim2.new(1, -20, 0, 38)
+        search.BackgroundColor3 = Card
+        search.PlaceholderText = "⌕   Search..."
+        search.PlaceholderColor3 = Muted
+        search.TextColor3 = Text
+        search.TextSize = 14
+        search.Font = Enum.Font.Gotham
+        search.ClearTextOnFocus = false
+        search.ZIndex = 21
+        search.Parent = popup
+        Corner(search, 8)
+
+        local list = Instance.new("ScrollingFrame")
+        list.Position = UDim2.fromOffset(8, 57)
+        list.Size = UDim2.new(1, -16, 1, -65)
+        list.BackgroundTransparency = 1
+        list.BorderSizePixel = 0
+        list.ScrollBarThickness = 3
+        list.ScrollBarImageColor3 = Blue
+        list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        list.CanvasSize = UDim2.new()
+        list.ZIndex = 21
+        list.Parent = popup
+
+        local layout = Instance.new("UIListLayout")
+        layout.Padding = UDim.new(0, 5)
+        layout.Parent = list
+
+        local function RenderOptions(filter)
+            for _, child in ipairs(list:GetChildren()) do
+                if child:IsA("TextButton") then
+                    child:Destroy()
+                end
+            end
+
+            for _, option in ipairs(options) do
+                if string.find(string.lower(option), string.lower(filter or ""), 1, true) then
+                    local isSelected = multi and selected[option] or selected == option
+
+                    local item = Instance.new("TextButton")
+                    item.Size = UDim2.new(1, -5, 0, 45)
+                    item.BackgroundColor3 = isSelected
+                        and Color3.fromRGB(20, 65, 115)
+                        or Card
+                    item.TextColor3 = Text
+                    item.TextSize = 14
+                    item.Font = Enum.Font.Gotham
+                    item.TextXAlignment = Enum.TextXAlignment.Left
+                    item.Text = (isSelected and "  ☑   " or "  □   ") .. option
+                    item.ZIndex = 22
+                    item.Parent = list
+                    Corner(item, 9)
+
+                    item.MouseButton1Click:Connect(function()
+                        if multi then
+                            selected[option] = not selected[option]
+                            UpdateText()
+                            RenderOptions(search.Text)
+                            if onChange then onChange(selected) end
+                        else
+                            selected = option
+                            UpdateText()
+                            if onChange then onChange(selected) end
+                            ClosePopup()
+                        end
+                    end)
+                end
+            end
+        end
+
+        RenderOptions("")
+
+        search:GetPropertyChangedSignal("Text"):Connect(function()
+            RenderOptions(search.Text)
+        end)
+    end)
+
+    return selectedText
 end
 
-AddZoneSelector("NORMAL FARM ZONES", NormalZones)
-AddZoneSelector("CHOCOLATE FARM ZONES", ChocolateZones)
+-- Slider
+local function AddSlider(parent, title, minValue, maxValue, initial, order, callback)
+    MakeLabel(parent, title, order)
 
--- Hidden Night Pause: always ON
-local function IsNight()
-    local t = game:GetService("Lighting").ClockTime
-    return t >= 20 or t <= 4
+    local card = MakeCard(parent, 82, order + 1)
+
+    local valueLabel = Instance.new("TextLabel")
+    valueLabel.Position = UDim2.fromOffset(20, 5)
+    valueLabel.Size = UDim2.new(1, -40, 0, 25)
+    valueLabel.BackgroundTransparency = 1
+    valueLabel.Text = title .. ": " .. initial
+    valueLabel.TextColor3 = Text
+    valueLabel.TextSize = 15
+    valueLabel.Font = Enum.Font.Gotham
+    valueLabel.TextXAlignment = Enum.TextXAlignment.Left
+    valueLabel.Parent = card
+
+    local bar = Instance.new("Frame")
+    bar.Position = UDim2.new(0, 20, 0, 45)
+    bar.Size = UDim2.new(1, -40, 0, 10)
+    bar.BackgroundColor3 = Color3.fromRGB(25, 45, 72)
+    bar.BorderSizePixel = 0
+    bar.Parent = card
+    Corner(bar, 10)
+
+    local fill = Instance.new("Frame")
+    fill.Size = UDim2.new(
+        (initial - minValue) / (maxValue - minValue), 0, 1, 0
+    )
+    fill.BackgroundColor3 = Blue
+    fill.BorderSizePixel = 0
+    fill.Parent = bar
+    Corner(fill, 10)
+
+    local knob = Instance.new("TextButton")
+    knob.Size = UDim2.fromOffset(22, 22)
+    knob.AnchorPoint = Vector2.new(0.5, 0.5)
+    knob.Position = UDim2.new(fill.Size.X.Scale, 0, 0.5, 0)
+    knob.BackgroundColor3 = Color3.fromRGB(215, 235, 255)
+    knob.Text = ""
+    knob.Parent = bar
+    Corner(knob, 20)
+
+    local dragging = false
+
+    local function SetValue(x)
+        local percent = math.clamp(
+            (x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X,
+            0, 1
+        )
+
+        local value = math.floor(
+            minValue + percent * (maxValue - minValue) + 0.5
+        )
+
+        fill.Size = UDim2.new(percent, 0, 1, 0)
+        knob.Position = UDim2.new(percent, 0, 0.5, 0)
+        valueLabel.Text = title .. ": " .. value
+
+        if callback then callback(value) end
+    end
+
+    knob.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (
+            input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch
+        ) then
+            SetValue(input.Position.X)
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+
+    bar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            SetValue(input.Position.X)
+        end
+    end)
 end
 
--- Stop All
+-- Zone names: only first three are named from your reference.
+local ZoneNames = {}
+for i = 1, 25 do
+    ZoneNames[i] = "Zone " .. i
+end
+
+ZoneNames[1] = "Zone 1 - Apple Orchard"
+ZoneNames[2] = "Zone 2 - Banana Beach"
+ZoneNames[3] = "Zone 3 - Strawberry"
+
+-- Pages
+local teleportPage = CreatePage("Teleports")
+local visualsPage = CreatePage("Visuals & ESP")
+local movementPage = CreatePage("Movement & Misc")
+local webhookPage = CreatePage("Webhook")
+local infoPage = CreatePage("Discord & Info")
+
+AddNavigation("Teleports", "◎")
+AddNavigation("Visuals & ESP", "◉")
+AddNavigation("Webhook", "♧")
+AddNavigation("Movement & Misc", "⚙")
+AddNavigation("Discord & Info", "ⓘ")
+
+-- Teleports page
+MakeLabel(teleportPage, "Server Travel & Zones", 1)
+
+MakeButton(teleportPage, "Travel: Base", function()
+    print("Travel: Base selected")
+end, 50).LayoutOrder = 2
+
+MakeButton(teleportPage, "Travel: Trees Entrance", function()
+    print("Travel: Trees Entrance selected")
+end, 50).LayoutOrder = 3
+
+AddDropdown(
+    teleportPage,
+    "Select Zone (1-25)",
+    ZoneNames,
+    Selected.Zone,
+    false,
+    4,
+    function(value)
+        Selected.Zone = value
+    end
+)
+
+MakeButton(teleportPage, "Go to Selected Zone", function()
+    print("Selected zone:", Selected.Zone)
+end, 50).LayoutOrder = 6
+
+-- Visuals page
+MakeLabel(visualsPage, "Visual Settings", 1)
+AddToggle(visualsPage, "Normal Auto Farm", "NormalFarm", 2)
+AddToggle(visualsPage, "Chocolate Auto Farm", "ChocolateFarm", 4)
+AddToggle(visualsPage, "Bat Aura", "BatAura", 6)
+AddToggle(visualsPage, "Safe Delay", "SafeDelay", 8)
+
+-- Movement page
+MakeLabel(movementPage, "Movement Engine", 1)
+
+local MovementModes = {
+    "Fly",
+    "Instant",
+    "Instant (Vuln Ragdoll)",
+    "Safe Tween",
+    "Tween",
+    "MoveTo (Full Speed)",
+}
+
+AddDropdown(
+    movementPage,
+    "Movement Mode",
+    MovementModes,
+    Selected.MovementMode,
+    false,
+    2,
+    function(value)
+        Selected.MovementMode = value
+        print("Movement mode selected:", value)
+    end
+)
+
+AddToggle(movementPage, "Enable Custom WalkSpeed", "CustomWalkSpeed", 4)
+
+AddSlider(movementPage, "WalkSpeed", 16, 200, WalkSpeed, 6, function(value)
+    WalkSpeed = value
+end)
+
+AddToggle(movementPage, "Enable Custom JumpPower", "CustomJumpPower", 8)
+
+AddSlider(movementPage, "JumpPower", 20, 200, JumpPower, 10, function(value)
+    JumpPower = value
+end)
+
+AddToggle(movementPage, "Speed Lock", "SpeedLock", 12)
+
+-- Webhook page
+MakeLabel(webhookPage, "Webhook Settings", 1)
+
+local webhookBox = Instance.new("TextBox")
+webhookBox.Size = UDim2.new(1, -5, 0, 50)
+webhookBox.BackgroundColor3 = Card
+webhookBox.TextColor3 = Text
+webhookBox.PlaceholderText = "Enter webhook URL..."
+webhookBox.PlaceholderColor3 = Muted
+webhookBox.TextSize = 14
+webhookBox.Font = Enum.Font.Gotham
+webhookBox.ClearTextOnFocus = false
+webhookBox.LayoutOrder = 2
+webhookBox.Parent = webhookPage
+Corner(webhookBox, 10)
+
+MakeButton(webhookPage, "Save Webhook", function()
+    print("Webhook setting entered (not sent)")
+end, 48).LayoutOrder = 3
+
+-- Info page
+MakeLabel(infoPage, "Hub Information", 1)
+
+local info = MakeCard(infoPage, 120, 2)
+local infoText = Instance.new("TextLabel")
+infoText.Size = UDim2.new(1, -30, 1, -20)
+infoText.Position = UDim2.fromOffset(15, 10)
+infoText.BackgroundTransparency = 1
+infoText.Text = "CHOP A TREE HUB V3\nARSENIC STYLE EDITION\nBy Johnsam382\n\nSelection UI and settings controller"
+infoText.TextColor3 = Text
+infoText.TextSize = 15
+infoText.Font = Enum.Font.Gotham
+infoText.TextXAlignment = Enum.TextXAlignment.Left
+infoText.TextYAlignment = Enum.TextYAlignment.Top
+infoText.Parent = info
+
+-- Farm zone selection page controls
+-- Zone selectors use searchable multi-select dropdowns.
+local farmPage = CreatePage("Farm Zones")
+
+AddNavigation("Farm Zones", "▦")
+
+local function ZoneOptions()
+    local result = {}
+    for i = 1, 25 do
+        result[i] = "Z" .. i
+    end
+    return result
+end
+
+local zoneOptions = ZoneOptions()
+
+MakeLabel(farmPage, "Normal Farm Zones", 1)
+
+AddDropdown(
+    farmPage,
+    "Select Normal Zones",
+    zoneOptions,
+    NormalZones,
+    true,
+    2,
+    function()
+        print("Normal zone selection updated")
+    end
+)
+
+MakeLabel(farmPage, "Chocolate Farm Zones", 4)
+
+AddDropdown(
+    farmPage,
+    "Select Chocolate Zones",
+    zoneOptions,
+    ChocolateZones,
+    true,
+    5,
+    function()
+        print("Chocolate zone selection updated")
+    end
+)
+
+-- Bottom Stop All
 local Stop = Instance.new("TextButton")
-Stop.Size = UDim2.new(1,-20,0,42)
-Stop.Position = UDim2.new(0,10,1,-52)
-Stop.BackgroundColor3 = Color3.fromRGB(200,35,45)
+Stop.Size = UDim2.fromOffset(125, 38)
+Stop.Position = UDim2.new(1, -145, 1, -48)
+Stop.BackgroundColor3 = Color3.fromRGB(155, 35, 48)
 Stop.Text = "STOP ALL"
-Stop.TextColor3 = Color3.new(1,1,1)
-Stop.TextSize = 16
+Stop.TextColor3 = Color3.new(1, 1, 1)
+Stop.TextSize = 14
 Stop.Font = Enum.Font.GothamBold
-Stop.Parent = Frame
-
-local SC = Instance.new("UICorner")
-SC.CornerRadius = UDim.new(0,9)
-SC.Parent = Stop
+Stop.Parent = Main
+Corner(Stop, 10)
 
 Stop.MouseButton1Click:Connect(function()
     for key in pairs(State) do
         State[key] = false
+
         if Controls[key] then
             Controls[key].Text = "OFF"
             Controls[key].BackgroundColor3 =
-                Color3.fromRGB(75,35,120)
+                Color3.fromRGB(27, 48, 76)
         end
     end
 
-    print("STOP ALL: All features disabled")
+    print("STOP ALL: All UI toggles disabled")
 end)
 
-Gui.Parent = Player:WaitForChild("PlayerGui")
+-- Minimize / Close
+local minimized = false
 
-print("Chop A Tree Hub V2 UI Loaded")
+Minimize.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    Sidebar.Visible = not minimized
+    Content.Visible = not minimized
+    Stop.Visible = not minimized
+
+    Main.Size = minimized
+        and UDim2.fromOffset(900, 90)
+        or UDim2.fromOffset(900, 560)
+
+    UpdateScale()
+end)
+
+Close.MouseButton1Click:Connect(function()
+    Gui:Destroy()
+end)
+
+-- Default page
+ShowPage("Teleports")
+
+print("CHOP A TREE HUB V3 - ARSENIC STYLE LOADED")
