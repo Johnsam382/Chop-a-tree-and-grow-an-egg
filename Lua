@@ -5,7 +5,7 @@ end)
 if ok and res then
     Rayfield = res
 else
-    Rayfield = loadstring(game:HttpGet("https://raw." .. "githubusercontent.com"))()
+    Rayfield = loadstring(game:HttpGet("https://raw." .. "https://githubusercontent.com"))()
 end
 
 local Window = Rayfield:CreateWindow({
@@ -18,6 +18,7 @@ local Window = Rayfield:CreateWindow({
 -- VARIABLES
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 local SelectedZones = {"Zone1", "Zone2", "Zone3", "Zone4", "Zone5"}
 local AutoChocolate = false
@@ -25,11 +26,54 @@ local SafeMode = true
 local PauseAtNight = true
 local ChoppedTrees = {}
 
+local SpeedEnabled = false
+local TargetSpeed = 50
+local SpeedConn = nil
+
+local BatAuraEnabled = false
+local BatAuraRange = 25
+
 -- Generate Zone1 to Zone25 list
 local AllZones = {}
 for i = 1, 25 do
     table.insert(AllZones, "Zone" .. tostring(i))
 end
+
+-- Helper: Instant Speed Lock Function
+local function ApplySpeedLock(char)
+    if not char then return end
+    local hum = char:WaitForChild("Humanoid", 5)
+    if not hum then return end
+
+    if SpeedConn then
+        SpeedConn:Disconnect()
+        SpeedConn = nil
+    end
+
+    if SpeedEnabled then
+        hum.WalkSpeed = TargetSpeed
+    end
+
+    SpeedConn = hum:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+        if SpeedEnabled and hum.WalkSpeed ~= TargetSpeed then
+            hum.WalkSpeed = TargetSpeed
+        end
+    end)
+end
+
+LocalPlayer.CharacterAdded:Connect(ApplySpeedLock)
+if LocalPlayer.Character then
+    ApplySpeedLock(LocalPlayer.Character)
+end
+
+RunService.Heartbeat:Connect(function()
+    if SpeedEnabled and LocalPlayer.Character then
+        local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if hum and hum.WalkSpeed ~= TargetSpeed then
+            hum.WalkSpeed = TargetSpeed
+        end
+    end
+end)
 
 -- Helper: Check if it is Night time (only when Lighting gets dark)
 local function IsNightTime()
@@ -221,67 +265,26 @@ ChocTab:CreateToggle({
    end,
 })
 
--- TAB 2: GENERAL FARM
-local FarmTab = Window:CreateTab("General Farm", 4483362458)
+-- TAB 2: COMBAT & FARM
+local FarmTab = Window:CreateTab("Combat & Farm", 4483362458)
 
-local AutoSwing = false
 FarmTab:CreateToggle({
-   Name = "Auto Chop / Swing Tool",
+   Name = "Player Hit Aura (Bat Only)",
    CurrentValue = false,
    Callback = function(Value)
-      AutoSwing = Value
+      BatAuraEnabled = Value
       task.spawn(function()
-         while AutoSwing do
-            local tool = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Tool")
-            if tool then
-               tool:Activate()
-            end
-            task.wait(0.1)
-         end
-      end)
-   end,
-})
+         while BatAuraEnabled do
+            pcall(function()
+                local char = LocalPlayer.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local tool = char and char:FindFirstChildOfClass("Tool")
 
--- TAB 3: PLAYER & ANTI-AFK
-local PlayerTab = Window:CreateTab("Player & Safety", 4483362458)
-
-PlayerTab:CreateSlider({
-   Name = "WalkSpeed",
-   Range = {16, 250},
-   Increment = 1,
-   CurrentValue = 16,
-   Callback = function(Value)
-      if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
-         LocalPlayer.Character.Humanoid.WalkSpeed = Value
-      end
-   end,
-})
-
-local InfJump = false
-PlayerTab:CreateToggle({
-   Name = "Infinite Jump",
-   CurrentValue = false,
-   Callback = function(Value)
-      InfJump = Value
-   end
-})
-
-game:GetService("UserInputService").JumpRequest:Connect(function()
-   if InfJump and LocalPlayer.Character then
-      LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
-   end
-end)
-
-PlayerTab:CreateToggle({
-   Name = "Anti-AFK (20 Min Kick Protection)",
-   CurrentValue = true,
-   Callback = function(Value)
-      if Value then
-         LocalPlayer.Idled:Connect(function()
-            game:GetService("VirtualUser"):Button2Down(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
-            task.wait(1)
-            game:GetService("VirtualUser"):Button2Up(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
-         end)
-      end
-   end,
-})
+                -- Sirf tab chalega jab haath mein "Bat" equip ho
+                if hrp and tool and string.find(string.lower(tool.Name), "bat") then
+                    local targetFound = false
+                    for _, plr in ipairs(Players:GetPlayers()) do
+                        if plr ~= LocalPlayer and plr.Character then
+                            local targetHrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                            local targetHum = plr.Character:FindFirstChildOfClass("Humanoid")
+                            if targetHrp and targetHum and targetHum.Health > 0 then
