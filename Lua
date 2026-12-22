@@ -1,11 +1,10 @@
 
---[[
-    PHANTOM HUB V1
-    Purple Cyber Eye Edition
-    Features: Speed, Jump, Anti-Lag UI
-]]
+-- 👁 PHANTOM HUB V2
+-- Authorized Roblox experience / test environment
 
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
 local Player = Players.LocalPlayer
 
 local Rayfield = loadstring(game:HttpGet(
@@ -13,7 +12,7 @@ local Rayfield = loadstring(game:HttpGet(
 ))()
 
 local Window = Rayfield:CreateWindow({
-    Name = "👁 PHANTOM HUB",
+    Name = "👁 PHANTOM HUB V2",
     LoadingTitle = "PHANTOM",
     LoadingSubtitle = "Cyber Eye Edition",
     KeySystem = false
@@ -23,14 +22,18 @@ local Movement = Window:CreateTab("Movement", 4483362458)
 
 local SpeedEnabled = false
 local JumpEnabled = false
-local AntiLagEnabled = false
+local MultiJumpEnabled = false
 
 local SpeedValue = 50
 local JumpValue = 100
 
+local function GetHumanoid()
+    local character = Player.Character
+    return character and character:FindFirstChildOfClass("Humanoid")
+end
+
 local function ApplyMovement()
-    local char = Player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hum = GetHumanoid()
     if not hum then return end
 
     hum.WalkSpeed = SpeedEnabled and SpeedValue or 16
@@ -38,8 +41,9 @@ local function ApplyMovement()
     hum.JumpPower = JumpEnabled and JumpValue or 50
 end
 
+-- SPEED
 Movement:CreateToggle({
-    Name = "🟢 Speed",
+    Name = "Speed",
     CurrentValue = false,
     Callback = function(value)
         SpeedEnabled = value
@@ -49,7 +53,7 @@ Movement:CreateToggle({
 
 Movement:CreateSlider({
     Name = "Speed Amount",
-    Range = {16, 100},
+    Range = {16, 250},
     Increment = 1,
     CurrentValue = 50,
     Callback = function(value)
@@ -58,8 +62,9 @@ Movement:CreateSlider({
     end
 })
 
+-- JUMP POWER
 Movement:CreateToggle({
-    Name = "🟢 Jump",
+    Name = "Jump",
     CurrentValue = false,
     Callback = function(value)
         JumpEnabled = value
@@ -69,7 +74,7 @@ Movement:CreateToggle({
 
 Movement:CreateSlider({
     Name = "Jump Power",
-    Range = {50, 150},
+    Range = {50, 250},
     Increment = 5,
     CurrentValue = 100,
     Callback = function(value)
@@ -78,24 +83,34 @@ Movement:CreateSlider({
     end
 })
 
-local Settings = Window:CreateTab("Performance", 4483362458)
-
-Settings:CreateToggle({
-    Name = "🚀 Anti-Lag",
+-- UNLIMITED MULTI JUMP
+Movement:CreateToggle({
+    Name = "Unlimited Multi Jump",
     CurrentValue = false,
     Callback = function(value)
-        AntiLagEnabled = value
-        print("Anti-Lag:", value)
+        MultiJumpEnabled = value
     end
 })
 
+UserInputService.JumpRequest:Connect(function()
+    if not MultiJumpEnabled then return end
+
+    local hum = GetHumanoid()
+    if not hum or hum.Health <= 0 then return end
+
+    if hum.FloorMaterial == Enum.Material.Air then
+        hum:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+-- RESPAWN SUPPORT
 Player.CharacterAdded:Connect(function()
     task.wait(1)
     ApplyMovement()
 end)
 
 Rayfield:Notify({
-    Title = "PHANTOM HUB",
-    Content = "Cyber Eye Edition Loaded!",
+    Title = "PHANTOM HUB V2",
+    Content = "Speed 250 + Multi Jump Ready!",
     Duration = 4
 })
