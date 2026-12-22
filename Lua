@@ -1,249 +1,321 @@
 
--- ==========================================
--- 👁 PHANTOM HUB V4
--- Purple Cyber Edition
--- Authorized Roblox Experience
--- ==========================================
+-- PHANTOM HUB | V3 STYLE
+-- Authorized Roblox experience
+-- Place in StarterPlayerScripts as a LocalScript
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
 
-local Player = Players.LocalPlayer
+local player = Players.LocalPlayer
+local Purple = Color3.fromRGB(145, 65, 255)
+local Dark = Color3.fromRGB(23, 23, 29)
+local Panel = Color3.fromRGB(34, 34, 42)
+local White = Color3.fromRGB(245, 245, 250)
 
-local SpeedEnabled = false
-local JumpEnabled = false
-local MultiJumpEnabled = false
-local SpeedValue = 50
-local JumpValue = 100
-local SavedHome = nil
+local gui = Instance.new("ScreenGui")
+gui.Name = "PHANTOM_HUB"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
 
-local function GetCharacter()
-    return Player.Character
+local main = Instance.new("Frame")
+main.Size = UDim2.fromOffset(330, 350)
+main.Position = UDim2.new(0.5, -165, 0.5, -175)
+main.BackgroundColor3 = Dark
+main.BorderSizePixel = 0
+main.Parent = gui
+
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
+
+local outline = Instance.new("UIStroke", main)
+outline.Color = Purple
+outline.Thickness = 1.5
+
+local function create(class, props, parent)
+    local obj = Instance.new(class)
+    for k, v in pairs(props) do
+        obj[k] = v
+    end
+    obj.Parent = parent
+    return obj
 end
 
-local function GetHumanoid()
-    local char = GetCharacter()
-    return char and char:FindFirstChildOfClass("Humanoid")
+create("TextLabel", {
+    Size = UDim2.new(1, -55, 0, 42),
+    Position = UDim2.fromOffset(12, 0),
+    BackgroundTransparency = 1,
+    Text = "✦ PHANTOM HUB",
+    TextColor3 = Purple,
+    Font = Enum.Font.GothamBold,
+    TextSize = 19,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, main)
+
+local minimize = create("TextButton", {
+    Size = UDim2.fromOffset(32, 30),
+    Position = UDim2.new(1, -40, 0, 6),
+    Text = "—",
+    TextColor3 = White,
+    BackgroundColor3 = Panel,
+    Font = Enum.Font.GothamBold,
+    TextSize = 18
+}, main)
+
+local eye = create("TextButton", {
+    Size = UDim2.fromOffset(48, 48),
+    Position = UDim2.new(0, 15, 0.45, 0),
+    Text = "◉",
+    TextColor3 = White,
+    BackgroundColor3 = Purple,
+    Font = Enum.Font.GothamBold,
+    TextSize = 25,
+    Visible = false
+}, gui)
+
+Instance.new("UICorner", eye).CornerRadius = UDim.new(1, 0)
+
+local content = create("Frame", {
+    Size = UDim2.new(1, -24, 1, -55),
+    Position = UDim2.fromOffset(12, 45),
+    BackgroundTransparency = 1
+}, main)
+
+local function button(name, y)
+    local b = create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 34),
+        Position = UDim2.fromOffset(0, y),
+        BackgroundColor3 = Panel,
+        TextColor3 = White,
+        Text = name,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 13,
+        AutoButtonColor = true
+    }, content)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+    return b
 end
 
-local function GetRoot()
-    local char = GetCharacter()
-    return char and char:FindFirstChild("HumanoidRootPart")
+local character, humanoid
+local speedOn, jumpOn, multiOn = false, false, false
+local speedValue, jumpValue = 50, 100
+local fpsOn = false
+local originalLighting = {}
+local originalEffects = {}
+
+local function getCharacter(char)
+    character = char
+    humanoid = char:WaitForChild("Humanoid")
+    if speedOn then humanoid.WalkSpeed = speedValue end
+    if jumpOn then
+        if humanoid.UseJumpPower then
+            humanoid.JumpPower = jumpValue
+        else
+            humanoid.JumpHeight = jumpValue
+        end
+    end
 end
 
--- GUI
-local Gui = Instance.new("ScreenGui")
-Gui.Name = "PHANTOM_V4"
-Gui.ResetOnSpawn = false
-Gui.Parent = Player:WaitForChild("PlayerGui")
+if player.Character then getCharacter(player.Character) end
+player.CharacterAdded:Connect(getCharacter)
 
-local Main = Instance.new("Frame")
-Main.Size = UDim2.fromOffset(290, 430)
-Main.Position = UDim2.new(0.5, -145, 0.5, -215)
-Main.BackgroundColor3 = Color3.fromRGB(13, 9, 25)
-Main.BorderSizePixel = 0
-Main.Parent = Gui
+local function toggle(name, y, callback)
+    local enabled = false
+    local b = button(name .. "  🔴 OFF", y)
 
-Instance.new("UICorner", Main).CornerRadius =
-    UDim.new(0, 14)
+    b.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        b.Text = name .. (enabled and "  🟢 ON" or "  🔴 OFF")
+        b.BackgroundColor3 = enabled
+            and Color3.fromRGB(42, 105, 72) or Panel
+        callback(enabled)
+    end)
 
-local Stroke = Instance.new("UIStroke")
-Stroke.Color = Color3.fromRGB(145, 65, 255)
-Stroke.Thickness = 2
-Stroke.Parent = Main
-
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, -20, 0, 45)
-Title.Position = UDim2.fromOffset(10, 0)
-Title.BackgroundTransparency = 1
-Title.Text = "👁 PHANTOM V4"
-Title.TextColor3 = Color3.fromRGB(190, 130, 255)
-Title.TextSize = 22
-Title.Font = Enum.Font.GothamBold
-Title.Parent = Main
-
-local function CreateButton(name, y, callback)
-    local B = Instance.new("TextButton")
-    B.Size = UDim2.new(1, -24, 0, 37)
-    B.Position = UDim2.fromOffset(12, y)
-    B.BackgroundColor3 = Color3.fromRGB(65, 25, 110)
-    B.TextColor3 = Color3.new(1, 1, 1)
-    B.TextSize = 14
-    B.Font = Enum.Font.GothamBold
-    B.Text = name
-    B.Parent = Main
-
-    Instance.new("UICorner", B).CornerRadius =
-        UDim.new(0, 8)
-
-    B.Activated:Connect(callback)
-    return B
+    return b
 end
 
-local function CreateSlider(name, y, min, max, initial, callback)
-    local Label = Instance.new("TextLabel")
-    Label.Size = UDim2.new(1, -24, 0, 20)
-    Label.Position = UDim2.fromOffset(12, y)
-    Label.BackgroundTransparency = 1
-    Label.TextColor3 = Color3.new(1, 1, 1)
-    Label.TextSize = 12
-    Label.Text = name .. ": " .. initial
-    Label.Parent = Main
+local function slider(name, y, min, max, initial, callback)
+    local label = create("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 20),
+        Position = UDim2.fromOffset(0, y),
+        BackgroundTransparency = 1,
+        TextColor3 = White,
+        Text = name .. ": " .. initial,
+        TextSize = 12,
+        Font = Enum.Font.Gotham
+    }, content)
 
-    local Bar = Instance.new("TextButton")
-    Bar.Size = UDim2.new(1, -24, 0, 12)
-    Bar.Position = UDim2.fromOffset(12, y + 24)
-    Bar.BackgroundColor3 = Color3.fromRGB(55, 45, 70)
-    Bar.Text = ""
-    Bar.Parent = Main
+    local bar = create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 8),
+        Position = UDim2.fromOffset(0, y + 24),
+        BackgroundColor3 = Panel,
+        Text = ""
+    }, content)
 
-    Instance.new("UICorner", Bar).CornerRadius =
-        UDim.new(1, 0)
-
-    local Fill = Instance.new("Frame")
-    Fill.Size = UDim2.new((initial-min)/(max-min), 0, 1, 0)
-    Fill.BackgroundColor3 = Color3.fromRGB(170, 80, 255)
-    Fill.Parent = Bar
-
-    Instance.new("UICorner", Fill).CornerRadius =
-        UDim.new(1, 0)
+    local fill = create("Frame", {
+        Size = UDim2.new((initial-min)/(max-min), 0, 1, 0),
+        BackgroundColor3 = Purple,
+        BorderSizePixel = 0
+    }, bar)
 
     local dragging = false
+    local value = initial
 
-    local function Update(x)
-        local percent = math.clamp(
-            (x - Bar.AbsolutePosition.X) /
-            Bar.AbsoluteSize.X, 0, 1
+    local function update(x)
+        local pct = math.clamp(
+            (x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1
         )
-
-        local value = math.floor(
-            min + (max-min)*percent
-        )
-
-        Fill.Size = UDim2.new(percent, 0, 1, 0)
-        Label.Text = name .. ": " .. value
+        value = math.floor(min + (max-min)*pct)
+        fill.Size = UDim2.new(pct, 0, 1, 0)
+        label.Text = name .. ": " .. value
         callback(value)
     end
 
-    Bar.Activated:Connect(function()
-        Update(UIS:GetMouseLocation().X)
-    end)
-
-    Bar.InputBegan:Connect(function(input)
-        if input.UserInputType ==
-            Enum.UserInputType.Touch then
-            dragging = true
-            Update(input.Position.X)
-        end
+    bar.MouseButton1Down:Connect(function()
+        dragging = true
+        update(UIS:GetMouseLocation().X)
     end)
 
     UIS.InputChanged:Connect(function(input)
-        if dragging and input.UserInputType ==
-            Enum.UserInputType.Touch then
-            Update(input.Position.X)
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+            update(input.Position.X)
+        elseif dragging and input.UserInputType == Enum.UserInputType.Touch then
+            update(input.Position.X)
         end
     end)
 
     UIS.InputEnded:Connect(function(input)
-        if input.UserInputType ==
-            Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
             dragging = false
         end
     end)
 end
 
-local function ApplyMovement()
-    local Hum = GetHumanoid()
-    if not Hum then return end
-
-    Hum.WalkSpeed = SpeedEnabled and SpeedValue or 16
-    Hum.UseJumpPower = true
-    Hum.JumpPower = JumpEnabled and JumpValue or 50
-end
-
--- SPEED
-local SpeedButton
-SpeedButton = CreateButton("🔴 SPEED: OFF", 55, function()
-    SpeedEnabled = not SpeedEnabled
-    SpeedButton.Text = SpeedEnabled and
-        "🟢 SPEED: ON" or "🔴 SPEED: OFF"
-    ApplyMovement()
+toggle("Speed", 0, function(on)
+    speedOn = on
+    if humanoid then humanoid.WalkSpeed = on and speedValue or 16 end
 end)
 
-CreateSlider("Speed Amount", 105, 16, 250, 50, function(v)
-    SpeedValue = v
-    ApplyMovement()
+slider("Speed Value", 40, 16, 250, speedValue, function(v)
+    speedValue = v
+    if speedOn and humanoid then humanoid.WalkSpeed = v end
 end)
 
--- JUMP
-local JumpButton
-JumpButton = CreateButton("🔴 JUMP: OFF", 155, function()
-    JumpEnabled = not JumpEnabled
-    JumpButton.Text = JumpEnabled and
-        "🟢 JUMP: ON" or "🔴 JUMP: OFF"
-    ApplyMovement()
-end)
-
-CreateSlider("Jump Power", 205, 50, 250, 100, function(v)
-    JumpValue = v
-    ApplyMovement()
-end)
-
--- MULTI JUMP
-local MultiButton
-MultiButton = CreateButton(
-    "🔴 MULTI JUMP: OFF",
-    255,
-    function()
-        MultiJumpEnabled = not MultiJumpEnabled
-        MultiButton.Text = MultiJumpEnabled and
-            "🟢 MULTI JUMP: ON" or
-            "🔴 MULTI JUMP: OFF"
+toggle("Jump", 82, function(on)
+    jumpOn = on
+    if humanoid then
+        if humanoid.UseJumpPower then
+            humanoid.JumpPower = on and jumpValue or 50
+        else
+            humanoid.JumpHeight = on and jumpValue or 7.2
+        end
     end
-)
+end)
+
+slider("Jump Value", 122, 50, 250, jumpValue, function(v)
+    jumpValue = v
+    if jumpOn and humanoid then
+        if humanoid.UseJumpPower then
+            humanoid.JumpPower = v
+        else
+            humanoid.JumpHeight = v
+        end
+    end
+end)
+
+toggle("Multi Jump", 164, function(on)
+    multiOn = on
+end)
 
 UIS.JumpRequest:Connect(function()
-    if not MultiJumpEnabled then return end
-
-    local Hum = GetHumanoid()
-    if Hum and Hum.FloorMaterial == Enum.Material.Air then
-        Hum:ChangeState(Enum.HumanoidStateType.Jumping)
+    if not multiOn or not humanoid then return end
+    if humanoid:GetState() == Enum.HumanoidStateType.Freefall then
+        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
     end
 end)
 
--- PHANTOM HOME
-CreateButton("🏠 SAVE HOME LOCATION", 305, function()
-    local Root = GetRoot()
-    if not Root then return end
+local function setFPS(on)
+    fpsOn = on
 
-    SavedHome = Root.Position
+    if on then
+        originalLighting.GlobalShadows = Lighting.GlobalShadows
+        Lighting.GlobalShadows = false
 
-    print("PHANTOM HOME SAVED:", SavedHome)
+        for _, obj in ipairs(game:GetDescendants()) do
+            if obj:IsA("ParticleEmitter") or obj:IsA("Trail")
+                or obj:IsA("Beam") or obj:IsA("Fire")
+                or obj:IsA("Smoke") or obj:IsA("Sparkles") then
 
-end)
+                if originalEffects[obj] == nil then
+                    originalEffects[obj] = obj.Enabled
+                end
+                obj.Enabled = false
 
-CreateButton("📋 SHOW HOME COORDINATES", 350, function()
-    if not SavedHome then
-        warn("Save a home location first!")
-        return
+            elseif obj:IsA("PostEffect") then
+                if originalEffects[obj] == nil then
+                    originalEffects[obj] = obj.Enabled
+                end
+                obj.Enabled = false
+            end
+        end
+    else
+        if originalLighting.GlobalShadows ~= nil then
+            Lighting.GlobalShadows = originalLighting.GlobalShadows
+        end
+
+        for obj, oldValue in pairs(originalEffects) do
+            if obj and obj.Parent then
+                obj.Enabled = oldValue
+            end
+        end
+        table.clear(originalEffects)
+        table.clear(originalLighting)
     end
+end
 
-    print(string.format(
-        "HOME X: %.2f | Y: %.2f | Z: %.2f",
-        SavedHome.X,
-        SavedHome.Y,
-        SavedHome.Z
-    ))
+toggle("FPS Boost", 207, setFPS)
+
+minimize.MouseButton1Click:Connect(function()
+    main.Visible = false
+    eye.Visible = true
 end)
 
-CreateButton("❌ CLEAR HOME", 395, function()
-    SavedHome = nil
-    print("PHANTOM HOME CLEARED")
+eye.MouseButton1Click:Connect(function()
+    main.Visible = true
+    eye.Visible = false
 end)
 
-Player.CharacterAdded:Connect(function()
-    task.wait(1)
-    ApplyMovement()
+-- Drag main window using its title area
+local dragging = false
+local dragStart, startPos
+
+local title = main:FindFirstChildOfClass("TextLabel")
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = main.Position
+    end
 end)
 
-print("👁 PHANTOM V4 LOADED!")
+UIS.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+print("💜 PHANTOM HUB loaded")
