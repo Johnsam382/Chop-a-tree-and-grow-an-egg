@@ -267,28 +267,3 @@ Callback = function(Value)
 SafeMode = Value
 end,
 })
-
--- TAB 2: COMBAT & FARM
-local FarmTab = Window:CreateTab("Combat & Farm", 4483362458)
-
-FarmTab:CreateToggle({
-Name = "Player Hit Aura (Bat Only - 360)",
-CurrentValue = false,
-Callback = function(Value)
-BatAuraEnabled = Value
-task.spawn(function()
-while BatAuraEnabled do
-pcall(function()
-local char = LocalPlayer.Character
-local hrp = char and char:FindFirstChild("HumanoidRootPart")
-local tool = char and char:FindFirstChildOfClass("Tool")
-
-if hrp and tool and string.find(string.lower(tool.Name), "bat") then  
-                local targetFound = false  
-                for _, plr in ipairs(Players:GetPlayers()) do  
-                    if plr ~= LocalPlayer and plr.Character then  
-                        local targetHrp = plr.Character:FindFirstChild("HumanoidRootPart")  
-                        local targetHum = plr.Character:FindFirstChildOfClass("Humanoid")  
-                        if targetHrp and targetHum and targetHum.Health > 0 then  
-                            local dist = (hrp.Position - targetHrp.Position).Magnitude  
-                            if dist <= BatAuraRange then
