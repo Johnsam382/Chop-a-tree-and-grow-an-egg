@@ -1,74 +1,249 @@
 
--- 👁 PHANTOM HOME
--- Authorized experience UI section
+-- ==========================================
+-- 👁 PHANTOM HUB V4
+-- Purple Cyber Edition
+-- Authorized Roblox Experience
+-- ==========================================
 
-local HomeTab = Window:CreateTab("🏠 PHANTOM HOME", 4483362458)
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
 
-local savedSpawn = nil
+local Player = Players.LocalPlayer
 
-local function getRoot()
-    local character = Player.Character
-    return character and character:FindFirstChild("HumanoidRootPart")
+local SpeedEnabled = false
+local JumpEnabled = false
+local MultiJumpEnabled = false
+local SpeedValue = 50
+local JumpValue = 100
+local SavedHome = nil
+
+local function GetCharacter()
+    return Player.Character
 end
 
-HomeTab:CreateButton({
-    Name = "🏠 Save Current Spawn",
-    Callback = function()
-        local root = getRoot()
+local function GetHumanoid()
+    local char = GetCharacter()
+    return char and char:FindFirstChildOfClass("Humanoid")
+end
 
-        if not root then
-            Rayfield:Notify({
-                Title = "PHANTOM HOME",
-                Content = "Character not found!",
-                Duration = 3
-            })
-            return
+local function GetRoot()
+    local char = GetCharacter()
+    return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+-- GUI
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "PHANTOM_V4"
+Gui.ResetOnSpawn = false
+Gui.Parent = Player:WaitForChild("PlayerGui")
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(290, 430)
+Main.Position = UDim2.new(0.5, -145, 0.5, -215)
+Main.BackgroundColor3 = Color3.fromRGB(13, 9, 25)
+Main.BorderSizePixel = 0
+Main.Parent = Gui
+
+Instance.new("UICorner", Main).CornerRadius =
+    UDim.new(0, 14)
+
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = Color3.fromRGB(145, 65, 255)
+Stroke.Thickness = 2
+Stroke.Parent = Main
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -20, 0, 45)
+Title.Position = UDim2.fromOffset(10, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "👁 PHANTOM V4"
+Title.TextColor3 = Color3.fromRGB(190, 130, 255)
+Title.TextSize = 22
+Title.Font = Enum.Font.GothamBold
+Title.Parent = Main
+
+local function CreateButton(name, y, callback)
+    local B = Instance.new("TextButton")
+    B.Size = UDim2.new(1, -24, 0, 37)
+    B.Position = UDim2.fromOffset(12, y)
+    B.BackgroundColor3 = Color3.fromRGB(65, 25, 110)
+    B.TextColor3 = Color3.new(1, 1, 1)
+    B.TextSize = 14
+    B.Font = Enum.Font.GothamBold
+    B.Text = name
+    B.Parent = Main
+
+    Instance.new("UICorner", B).CornerRadius =
+        UDim.new(0, 8)
+
+    B.Activated:Connect(callback)
+    return B
+end
+
+local function CreateSlider(name, y, min, max, initial, callback)
+    local Label = Instance.new("TextLabel")
+    Label.Size = UDim2.new(1, -24, 0, 20)
+    Label.Position = UDim2.fromOffset(12, y)
+    Label.BackgroundTransparency = 1
+    Label.TextColor3 = Color3.new(1, 1, 1)
+    Label.TextSize = 12
+    Label.Text = name .. ": " .. initial
+    Label.Parent = Main
+
+    local Bar = Instance.new("TextButton")
+    Bar.Size = UDim2.new(1, -24, 0, 12)
+    Bar.Position = UDim2.fromOffset(12, y + 24)
+    Bar.BackgroundColor3 = Color3.fromRGB(55, 45, 70)
+    Bar.Text = ""
+    Bar.Parent = Main
+
+    Instance.new("UICorner", Bar).CornerRadius =
+        UDim.new(1, 0)
+
+    local Fill = Instance.new("Frame")
+    Fill.Size = UDim2.new((initial-min)/(max-min), 0, 1, 0)
+    Fill.BackgroundColor3 = Color3.fromRGB(170, 80, 255)
+    Fill.Parent = Bar
+
+    Instance.new("UICorner", Fill).CornerRadius =
+        UDim.new(1, 0)
+
+    local dragging = false
+
+    local function Update(x)
+        local percent = math.clamp(
+            (x - Bar.AbsolutePosition.X) /
+            Bar.AbsoluteSize.X, 0, 1
+        )
+
+        local value = math.floor(
+            min + (max-min)*percent
+        )
+
+        Fill.Size = UDim2.new(percent, 0, 1, 0)
+        Label.Text = name .. ": " .. value
+        callback(value)
+    end
+
+    Bar.Activated:Connect(function()
+        Update(UIS:GetMouseLocation().X)
+    end)
+
+    Bar.InputBegan:Connect(function(input)
+        if input.UserInputType ==
+            Enum.UserInputType.Touch then
+            dragging = true
+            Update(input.Position.X)
         end
+    end)
 
-        savedSpawn = root.Position
-
-        Rayfield:Notify({
-            Title = "PHANTOM HOME",
-            Content = "Home location saved!",
-            Duration = 3
-        })
-    end
-})
-
-HomeTab:CreateButton({
-    Name = "📋 Show Saved Spawn",
-    Callback = function()
-        if not savedSpawn then
-            Rayfield:Notify({
-                Title = "PHANTOM HOME",
-                Content = "Save a location first!",
-                Duration = 3
-            })
-            return
+    UIS.InputChanged:Connect(function(input)
+        if dragging and input.UserInputType ==
+            Enum.UserInputType.Touch then
+            Update(input.Position.X)
         end
+    end)
 
-        Rayfield:Notify({
-            Title = "HOME COORDINATES",
-            Content = string.format(
-                "X: %.1f | Y: %.1f | Z: %.1f",
-                savedSpawn.X,
-                savedSpawn.Y,
-                savedSpawn.Z
-            ),
-            Duration = 5
-        })
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType ==
+            Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
+
+local function ApplyMovement()
+    local Hum = GetHumanoid()
+    if not Hum then return end
+
+    Hum.WalkSpeed = SpeedEnabled and SpeedValue or 16
+    Hum.UseJumpPower = true
+    Hum.JumpPower = JumpEnabled and JumpValue or 50
+end
+
+-- SPEED
+local SpeedButton
+SpeedButton = CreateButton("🔴 SPEED: OFF", 55, function()
+    SpeedEnabled = not SpeedEnabled
+    SpeedButton.Text = SpeedEnabled and
+        "🟢 SPEED: ON" or "🔴 SPEED: OFF"
+    ApplyMovement()
+end)
+
+CreateSlider("Speed Amount", 105, 16, 250, 50, function(v)
+    SpeedValue = v
+    ApplyMovement()
+end)
+
+-- JUMP
+local JumpButton
+JumpButton = CreateButton("🔴 JUMP: OFF", 155, function()
+    JumpEnabled = not JumpEnabled
+    JumpButton.Text = JumpEnabled and
+        "🟢 JUMP: ON" or "🔴 JUMP: OFF"
+    ApplyMovement()
+end)
+
+CreateSlider("Jump Power", 205, 50, 250, 100, function(v)
+    JumpValue = v
+    ApplyMovement()
+end)
+
+-- MULTI JUMP
+local MultiButton
+MultiButton = CreateButton(
+    "🔴 MULTI JUMP: OFF",
+    255,
+    function()
+        MultiJumpEnabled = not MultiJumpEnabled
+        MultiButton.Text = MultiJumpEnabled and
+            "🟢 MULTI JUMP: ON" or
+            "🔴 MULTI JUMP: OFF"
     end
-})
+)
 
-HomeTab:CreateButton({
-    Name = "🔄 Clear Saved Spawn",
-    Callback = function()
-        savedSpawn = nil
+UIS.JumpRequest:Connect(function()
+    if not MultiJumpEnabled then return end
 
-        Rayfield:Notify({
-            Title = "PHANTOM HOME",
-            Content = "Saved location cleared!",
-            Duration = 3
-        })
+    local Hum = GetHumanoid()
+    if Hum and Hum.FloorMaterial == Enum.Material.Air then
+        Hum:ChangeState(Enum.HumanoidStateType.Jumping)
     end
-})
+end)
+
+-- PHANTOM HOME
+CreateButton("🏠 SAVE HOME LOCATION", 305, function()
+    local Root = GetRoot()
+    if not Root then return end
+
+    SavedHome = Root.Position
+
+    print("PHANTOM HOME SAVED:", SavedHome)
+
+end)
+
+CreateButton("📋 SHOW HOME COORDINATES", 350, function()
+    if not SavedHome then
+        warn("Save a home location first!")
+        return
+    end
+
+    print(string.format(
+        "HOME X: %.2f | Y: %.2f | Z: %.2f",
+        SavedHome.X,
+        SavedHome.Y,
+        SavedHome.Z
+    ))
+end)
+
+CreateButton("❌ CLEAR HOME", 395, function()
+    SavedHome = nil
+    print("PHANTOM HOME CLEARED")
+end)
+
+Player.CharacterAdded:Connect(function()
+    task.wait(1)
+    ApplyMovement()
+end)
+
+print("👁 PHANTOM V4 LOADED!")
