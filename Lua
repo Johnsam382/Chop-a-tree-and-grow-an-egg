@@ -1,12 +1,16 @@
 local Rayfield
-local ok, res = pcall(function()
-return loadstring(game:HttpGet("https://sirius." .. "menu/rayfield"))()
+
+local success, result = pcall(function()
+    local source = game:HttpGet("https://sirius.menu/rayfield")
+    return loadstring(source)()
 end)
-if ok and res then
-Rayfield = res
-else
-Rayfield = loadstring(game:HttpGet("https://raw." .. "https://githubusercontent.com"))()
+
+if not success or not result then
+    warn("Rayfield failed to load:", result)
+    return
 end
+
+Rayfield = result
 
 local Window = Rayfield:CreateWindow({
 Name = "Chop a Tree Hub",
