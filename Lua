@@ -1,116 +1,100 @@
 
--- 👁 PHANTOM HUB V2
--- Authorized Roblox experience / test environment
+-- 👁 PHANTOM V3 - SAFE LOCATION SAVER
+-- Coordinate storage only; no teleport or game manipulation.
 
 local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
-
 local Player = Players.LocalPlayer
 
-local Rayfield = loadstring(game:HttpGet(
-    "https://sirius.menu/rayfield"
-))()
+local locations = {}
 
-local Window = Rayfield:CreateWindow({
-    Name = "👁 PHANTOM HUB V2",
-    LoadingTitle = "PHANTOM",
-    LoadingSubtitle = "Cyber Eye Edition",
-    KeySystem = false
-})
+local gui = Instance.new("ScreenGui")
+gui.Name = "PhantomLocationSaver"
+gui.ResetOnSpawn = false
+gui.Parent = Player:WaitForChild("PlayerGui")
 
-local Movement = Window:CreateTab("Movement", 4483362458)
+local main = Instance.new("Frame")
+main.Size = UDim2.fromOffset(270, 330)
+main.Position = UDim2.new(0.5, -135, 0.5, -165)
+main.BackgroundColor3 = Color3.fromRGB(13, 10, 24)
+main.Parent = gui
 
-local SpeedEnabled = false
-local JumpEnabled = false
-local MultiJumpEnabled = false
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 14)
 
-local SpeedValue = 50
-local JumpValue = 100
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 45)
+title.BackgroundTransparency = 1
+title.Text = "👁 PHANTOM LOCATIONS"
+title.TextColor3 = Color3.fromRGB(190, 130, 255)
+title.TextSize = 18
+title.Parent = main
 
-local function GetHumanoid()
+local status = Instance.new("TextLabel")
+status.Position = UDim2.fromOffset(10, 45)
+status.Size = UDim2.new(1, -20, 0, 30)
+status.BackgroundTransparency = 1
+status.Text = "4 EMPTY SLOTS"
+status.TextColor3 = Color3.fromRGB(200, 200, 200)
+status.TextSize = 12
+status.Parent = main
+
+local function getPosition()
     local character = Player.Character
-    return character and character:FindFirstChildOfClass("Humanoid")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    return root and root.Position
 end
 
-local function ApplyMovement()
-    local hum = GetHumanoid()
-    if not hum then return end
-
-    hum.WalkSpeed = SpeedEnabled and SpeedValue or 16
-    hum.UseJumpPower = true
-    hum.JumpPower = JumpEnabled and JumpValue or 50
+local function makeButton(text, y, callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -20, 0, 42)
+    b.Position = UDim2.fromOffset(10, y)
+    b.BackgroundColor3 = Color3.fromRGB(75, 30, 130)
+    b.TextColor3 = Color3.new(1, 1, 1)
+    b.TextSize = 14
+    b.Text = text
+    b.Parent = main
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+    b.Activated:Connect(callback)
+    return b
 end
 
--- SPEED
-Movement:CreateToggle({
-    Name = "Speed",
-    CurrentValue = false,
-    Callback = function(value)
-        SpeedEnabled = value
-        ApplyMovement()
+local function updateStatus()
+    local count = 0
+    for i = 1, 4 do
+        if locations[i] then count += 1 end
     end
-})
+    status.Text = count .. "/4 LOCATIONS SAVED"
+end
 
-Movement:CreateSlider({
-    Name = "Speed Amount",
-    Range = {16, 250},
-    Increment = 1,
-    CurrentValue = 50,
-    Callback = function(value)
-        SpeedValue = value
-        ApplyMovement()
-    end
-})
+for i = 1, 4 do
+    local slot = i
 
--- JUMP POWER
-Movement:CreateToggle({
-    Name = "Jump",
-    CurrentValue = false,
-    Callback = function(value)
-        JumpEnabled = value
-        ApplyMovement()
-    end
-})
+    makeButton("📍 SAVE LOCATION " .. slot, 80 + (slot - 1) * 55, function()
+        local pos = getPosition()
 
-Movement:CreateSlider({
-    Name = "Jump Power",
-    Range = {50, 250},
-    Increment = 5,
-    CurrentValue = 100,
-    Callback = function(value)
-        JumpValue = value
-        ApplyMovement()
-    end
-})
+        if not pos then
+            status.Text = "CHARACTER NOT FOUND"
+            return
+        end
 
--- UNLIMITED MULTI JUMP
-Movement:CreateToggle({
-    Name = "Unlimited Multi Jump",
-    CurrentValue = false,
-    Callback = function(value)
-        MultiJumpEnabled = value
-    end
-})
+        locations[slot] = pos
+        updateStatus()
 
-UserInputService.JumpRequest:Connect(function()
-    if not MultiJumpEnabled then return end
+        print("PHANTOM SLOT " .. slot,
+            string.format("%.2f, %.2f, %.2f", pos.X, pos.Y, pos.Z))
+    end)
+end
 
-    local hum = GetHumanoid()
-    if not hum or hum.Health <= 0 then return end
-
-    if hum.FloorMaterial == Enum.Material.Air then
-        hum:ChangeState(Enum.HumanoidStateType.Jumping)
+makeButton("📋 SHOW SAVED LOCATIONS", 305, function()
+    for i = 1, 4 do
+        local p = locations[i]
+        if p then
+            print("Slot " .. i,
+                string.format("X %.2f | Y %.2f | Z %.2f",
+                p.X, p.Y, p.Z))
+        else
+            print("Slot " .. i .. ": EMPTY")
+        end
     end
 end)
 
--- RESPAWN SUPPORT
-Player.CharacterAdded:Connect(function()
-    task.wait(1)
-    ApplyMovement()
-end)
-
-Rayfield:Notify({
-    Title = "PHANTOM HUB V2",
-    Content = "Speed 250 + Multi Jump Ready!",
-    Duration = 4
-})
+print("PHANTOM LOCATION SAVER READY!")
