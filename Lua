@@ -1,158 +1,74 @@
 
--- PHANTOM V3 - SINGLE LOCATION UI
--- Authorized Roblox experience only.
+-- 👁 PHANTOM HOME
+-- Authorized experience UI section
 
-local Players = game:GetService("Players")
-local Player = Players.LocalPlayer
+local HomeTab = Window:CreateTab("🏠 PHANTOM HOME", 4483362458)
 
-local Rayfield = loadstring(game:HttpGet(
-    "https://sirius.menu/rayfield"
-))()
-
-local Window = Rayfield:CreateWindow({
-    Name = "👁 PHANTOM HUB V3",
-    LoadingTitle = "PHANTOM",
-    LoadingSubtitle = "Purple Cyber Edition",
-    KeySystem = false
-})
-
-local Movement = Window:CreateTab("Movement", 4483362458)
-local Locations = Window:CreateTab("Locations", 4483362458)
-
-local speedEnabled = false
-local jumpEnabled = false
-local multiJumpEnabled = false
-
-local speedValue = 50
-local jumpValue = 100
-local savedLocation = nil
-
-local function getHumanoid()
-    local character = Player.Character
-    return character and character:FindFirstChildOfClass("Humanoid")
-end
+local savedSpawn = nil
 
 local function getRoot()
     local character = Player.Character
     return character and character:FindFirstChild("HumanoidRootPart")
 end
 
-local function applyMovement()
-    local hum = getHumanoid()
-    if not hum then return end
-
-    hum.WalkSpeed = speedEnabled and speedValue or 16
-    hum.UseJumpPower = true
-    hum.JumpPower = jumpEnabled and jumpValue or 50
-end
-
-Movement:CreateToggle({
-    Name = "Speed",
-    CurrentValue = false,
-    Callback = function(value)
-        speedEnabled = value
-        applyMovement()
-    end
-})
-
-Movement:CreateSlider({
-    Name = "Speed Amount",
-    Range = {16, 250},
-    Increment = 1,
-    CurrentValue = 50,
-    Callback = function(value)
-        speedValue = value
-        applyMovement()
-    end
-})
-
-Movement:CreateToggle({
-    Name = "Jump",
-    CurrentValue = false,
-    Callback = function(value)
-        jumpEnabled = value
-        applyMovement()
-    end
-})
-
-Movement:CreateSlider({
-    Name = "Jump Power",
-    Range = {50, 250},
-    Increment = 5,
-    CurrentValue = 100,
-    Callback = function(value)
-        jumpValue = value
-        applyMovement()
-    end
-})
-
-Movement:CreateToggle({
-    Name = "Unlimited Multi Jump",
-    CurrentValue = false,
-    Callback = function(value)
-        multiJumpEnabled = value
-    end
-})
-
-local UIS = game:GetService("UserInputService")
-
-UIS.JumpRequest:Connect(function()
-    if not multiJumpEnabled then return end
-
-    local hum = getHumanoid()
-    if hum and hum.FloorMaterial == Enum.Material.Air then
-        hum:ChangeState(Enum.HumanoidStateType.Jumping)
-    end
-end)
-
-Locations:CreateButton({
-    Name = "📍 Save Current Location",
+HomeTab:CreateButton({
+    Name = "🏠 Save Current Spawn",
     Callback = function()
         local root = getRoot()
-        if not root then return end
 
-        savedLocation = root.Position
+        if not root then
+            Rayfield:Notify({
+                Title = "PHANTOM HOME",
+                Content = "Character not found!",
+                Duration = 3
+            })
+            return
+        end
+
+        savedSpawn = root.Position
 
         Rayfield:Notify({
-            Title = "PHANTOM",
-            Content = "Location saved!",
+            Title = "PHANTOM HOME",
+            Content = "Home location saved!",
             Duration = 3
         })
     end
 })
 
-Locations:CreateButton({
-    Name = "📋 Show Saved Coordinates",
+HomeTab:CreateButton({
+    Name = "📋 Show Saved Spawn",
     Callback = function()
-        if not savedLocation then
+        if not savedSpawn then
             Rayfield:Notify({
-                Title = "PHANTOM",
-                Content = "No location saved yet!",
+                Title = "PHANTOM HOME",
+                Content = "Save a location first!",
                 Duration = 3
             })
             return
         end
 
         Rayfield:Notify({
-            Title = "Saved Location",
+            Title = "HOME COORDINATES",
             Content = string.format(
                 "X: %.1f | Y: %.1f | Z: %.1f",
-                savedLocation.X,
-                savedLocation.Y,
-                savedLocation.Z
+                savedSpawn.X,
+                savedSpawn.Y,
+                savedSpawn.Z
             ),
             Duration = 5
         })
     end
 })
 
-Player.CharacterAdded:Connect(function()
-    task.wait(1)
-    applyMovement()
-end)
+HomeTab:CreateButton({
+    Name = "🔄 Clear Saved Spawn",
+    Callback = function()
+        savedSpawn = nil
 
-Rayfield:Notify({
-    Title = "PHANTOM V3",
-    Content = "Single Location UI loaded!",
-    Duration = 4
+        Rayfield:Notify({
+            Title = "PHANTOM HOME",
+            Content = "Saved location cleared!",
+            Duration = 3
+        })
+    end
 })
