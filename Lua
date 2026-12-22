@@ -1,273 +1,101 @@
-local Rayfield
 
-local success, result = pcall(function()
-    local source = game:HttpGet("https://sirius.menu/rayfield")
-    return loadstring(source)()
-end)
+--[[
+    PHANTOM HUB V1
+    Purple Cyber Eye Edition
+    Features: Speed, Jump, Anti-Lag UI
+]]
 
-if not success or not result then
-    warn("Rayfield failed to load:", result)
-    return
-end
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
 
-Rayfield = result
+local Rayfield = loadstring(game:HttpGet(
+    "https://sirius.menu/rayfield"
+))()
 
 local Window = Rayfield:CreateWindow({
-Name = "Chop a Tree Hub",
-LoadingTitle = "Loading Keyless Hub...",
-LoadingSubtitle = "By Johnsam382",
-KeySystem = false
+    Name = "👁 PHANTOM HUB",
+    LoadingTitle = "PHANTOM",
+    LoadingSubtitle = "Cyber Eye Edition",
+    KeySystem = false
 })
 
--- VARIABLES
-local Players = game:GetService("Players")
-local Lighting = game:GetService("Lighting")
-local RunService = game:GetService("RunService")
-local LocalPlayer = Players.LocalPlayer
-local SelectedZones = {"Zone1", "Zone2", "Zone3", "Zone4", "Zone5"}
-local AutoChocolate = false
-local SafeMode = true
-local PauseAtNight = true
-local ChoppedTrees = {}
+local Movement = Window:CreateTab("Movement", 4483362458)
 
 local SpeedEnabled = false
-local TargetSpeed = 50
-local SpeedConn = nil
+local JumpEnabled = false
+local AntiLagEnabled = false
 
-local BatAuraEnabled = false
-local BatAuraRange = 25
+local SpeedValue = 50
+local JumpValue = 100
 
--- Generate Zone1 to Zone25 list
-local AllZones = {}
-for i = 1, 25 do
-table.insert(AllZones, "Zone" .. tostring(i))
+local function ApplyMovement()
+    local char = Player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+
+    hum.WalkSpeed = SpeedEnabled and SpeedValue or 16
+    hum.UseJumpPower = true
+    hum.JumpPower = JumpEnabled and JumpValue or 50
 end
 
--- Helper: Instant Speed Lock Function
-local function ApplySpeedLock(char)
-if not char then return end
-local hum = char:WaitForChild("Humanoid", 5)
-if not hum then return end
+Movement:CreateToggle({
+    Name = "🟢 Speed",
+    CurrentValue = false,
+    Callback = function(value)
+        SpeedEnabled = value
+        ApplyMovement()
+    end
+})
 
-if SpeedConn then  
-    SpeedConn:Disconnect()  
-    SpeedConn = nil  
-end  
+Movement:CreateSlider({
+    Name = "Speed Amount",
+    Range = {16, 100},
+    Increment = 1,
+    CurrentValue = 50,
+    Callback = function(value)
+        SpeedValue = value
+        ApplyMovement()
+    end
+})
 
-if SpeedEnabled then  
-    hum.WalkSpeed = TargetSpeed  
-end  
+Movement:CreateToggle({
+    Name = "🟢 Jump",
+    CurrentValue = false,
+    Callback = function(value)
+        JumpEnabled = value
+        ApplyMovement()
+    end
+})
 
-SpeedConn = hum:GetPropertyChangedSignal("WalkSpeed"):Connect(function()  
-    if SpeedEnabled and hum.WalkSpeed ~= TargetSpeed then  
-        hum.WalkSpeed = TargetSpeed  
-    end  
+Movement:CreateSlider({
+    Name = "Jump Power",
+    Range = {50, 150},
+    Increment = 5,
+    CurrentValue = 100,
+    Callback = function(value)
+        JumpValue = value
+        ApplyMovement()
+    end
+})
+
+local Settings = Window:CreateTab("Performance", 4483362458)
+
+Settings:CreateToggle({
+    Name = "🚀 Anti-Lag",
+    CurrentValue = false,
+    Callback = function(value)
+        AntiLagEnabled = value
+        print("Anti-Lag:", value)
+    end
+})
+
+Player.CharacterAdded:Connect(function()
+    task.wait(1)
+    ApplyMovement()
 end)
 
-end
-
-LocalPlayer.CharacterAdded:Connect(ApplySpeedLock)
-if LocalPlayer.Character then
-ApplySpeedLock(LocalPlayer.Character)
-end
-
-RunService.Heartbeat:Connect(function()
-if SpeedEnabled and LocalPlayer.Character then
-local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-if hum and hum.WalkSpeed ~= TargetSpeed then
-hum.WalkSpeed = TargetSpeed
-end
-end
-end)
-
--- Helper: Check if it is Night time
-local function IsNightTime()
-local ct = Lighting.ClockTime
-if ct >= 20 or ct <= 4 then
-return true
-end
-return false
-end
-
--- Helper: Check if tree is already chopped/invisible
-local function IsTreeCut(treeModel, treePart)
-if not treeModel or not treeModel.Parent or not treePart or not treePart.Parent then
-return true
-end
-if ChoppedTrees[treeModel] then
-return true
-end
-if treePart.Transparency >= 0.8 then
-return true
-end
-for attrName, attrVal in pairs(treeModel:GetAttributes()) do
-local low = string.lower(tostring(attrName))
-if (low == "chopped" or low == "cut" or low == "dead" or low == "harvested") and attrVal == true then
-return true
-end
-if low == "health" and tonumber(attrVal) and tonumber(attrVal) <= 0 then
-return true
-end
-end
-return false
-end
-
--- Helper: Check if object or its children have "Chocolate"
-local function HasChocolateMutation(obj)
-if string.find(string.lower(obj.Name), "chocolate") then return true end
-for attrName, attrVal in pairs(obj:GetAttributes()) do
-if string.find(string.lower(tostring(attrName)), "chocolate") or string.find(string.lower(tostring(attrVal)), "chocolate") then
-return true
-end
-end
-for _, desc in ipairs(obj:GetDescendants()) do
-if desc:IsA("TextLabel") and string.find(string.lower(desc.Text), "chocolate") then
-return true
-end
-if desc:IsA("StringValue") and string.find(string.lower(desc.Value), "chocolate") then
-return true
-end
-if string.find(string.lower(desc.Name), "chocolate") then
-return true
-end
-end
-return false
-end
-
--- Helper: Get visible trunk part
-local function GetValidTreePart(item)
-if item:IsA("BasePart") and item.Transparency < 0.8 then
-return item
-end
-for _, desc in ipairs(item:GetDescendants()) do
-if desc:IsA("BasePart") and desc.Transparency < 0.8 and desc.Name ~= "TreeSpot" then
-return desc
-end
-end
-return nil
-end
-
--- Helper: Find Chocolate Tree in Selected Zones
-local function FindChocolateTree()
-local tz = workspace:FindFirstChild("Lobby") and workspace.Lobby:FindFirstChild("TreeZones")
-if not tz then return nil end
-
-for _, zoneName in ipairs(SelectedZones) do  
-    local zoneFolder = tz:FindFirstChild(zoneName)  
-    if zoneFolder then  
-        for _, item in ipairs(zoneFolder:GetDescendants()) do  
-            if (item:IsA("Model") or item:IsA("BasePart")) and item.Name ~= "TreeSpot" and item.Name ~= "TreeSpots" then  
-                if not ChoppedTrees[item] and HasChocolateMutation(item) then  
-                    local part = GetValidTreePart(item)  
-                    if part and not IsTreeCut(item, part) then  
-                        return item, part  
-                    end  
-                end  
-            end  
-        end  
-    end  
-end  
-return nil
-
-end
-
--- TAB 1: CHOCOLATE FARM
-local ChocTab = Window:CreateTab("Chocolate Farm", 4483362458)
-
-ChocTab:CreateDropdown({
-Name = "Select Zones (Areas)",
-Options = AllZones,
-CurrentOption = {"Zone1", "Zone2", "Zone3", "Zone4", "Zone5"},
-MultipleOptions = true,
-Flag = "ZoneSelector",
-Callback = function(Options)
-SelectedZones = Options
-end,
-})
-
-ChocTab:CreateToggle({
-Name = "Auto Chop Chocolate Trees Only",
-CurrentValue = false,
-Callback = function(Value)
-AutoChocolate = Value
-if Value then
-ChoppedTrees = {}
-end
-task.spawn(function()
-local wasNight = false
-while AutoChocolate do
-pcall(function()
-if PauseAtNight and IsNightTime() then
-wasNight = true
-task.wait(0.5)
-return
-end
-
-if wasNight then  
-                ChoppedTrees = {}  
-                wasNight = false  
-                task.wait(1)  
-            end  
-
-            local char = LocalPlayer.Character  
-            local hrp = char and char:FindFirstChild("HumanoidRootPart")  
-            if hrp then  
-                local treeModel, treePart = FindChocolateTree()  
-                if treeModel and treePart then  
-                    local tool = char:FindFirstChildOfClass("Tool")  
-                    if not tool then  
-                        local bpTool = LocalPlayer.Backpack:FindFirstChildOfClass("Tool")  
-                        if bpTool then  
-                            char.Humanoid:EquipTool(bpTool)  
-                            tool = bpTool  
-                        end  
-                    end  
-
-                    local startTime = tick()  
-                    while AutoChocolate and not IsTreeCut(treeModel, treePart) and (tick() - startTime < 4) do  
-                        if PauseAtNight and IsNightTime() then  
-                            break  
-                        end  
-                        hrp.CFrame = treePart.CFrame * CFrame.new(0, 2, 3.5)  
-                        if tool and tool.Parent == char then  
-                            tool:Activate()  
-                        end  
-                        game:GetService("VirtualUser"):ClickButton1(Vector2.new(500, 500))  
-                        task.wait(SafeMode and 0.12 or 0.05)  
-                    end  
-
-                    if not (PauseAtNight and IsNightTime()) then  
-                        ChoppedTrees[treeModel] = true  
-                    end  
-                else  
-                    local tz = workspace:FindFirstChild("Lobby") and workspace.Lobby:FindFirstChild("TreeZones")  
-                    local z1 = tz and tz:FindFirstChild(SelectedZones[1] or "Zone1")  
-                    local spot = z1 and z1:FindFirstChild("TreeSpots") and z1.TreeSpots:FindFirstChildWhichIsA("BasePart")  
-                    if spot and (hrp.Position - spot.Position).Magnitude > 150 then  
-                        hrp.CFrame = spot.CFrame * CFrame.new(0, 5, 0)  
-                    end  
-                end  
-            end  
-        end)  
-        task.wait(0.15)  
-     end  
-  end)
-
-end,
-})
-
-ChocTab:CreateToggle({
-Name = "Pause at Night (Safe Zone Fix)",
-CurrentValue = true,
-Callback = function(Value)
-PauseAtNight = Value
-end,
-})
-
-ChocTab:CreateToggle({
-Name = "Safe Delay (Anti-Ban / Human Speed)",
-CurrentValue = true,
-Callback = function(Value)
-SafeMode = Value
-end,
+Rayfield:Notify({
+    Title = "PHANTOM HUB",
+    Content = "Cyber Eye Edition Loaded!",
+    Duration = 4
 })
