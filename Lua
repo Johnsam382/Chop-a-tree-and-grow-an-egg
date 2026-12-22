@@ -1,7 +1,8 @@
 
 -- PHANTOM HUB V3
--- BLACK & GREY EDITION
--- Own Roblox Experience UI
+-- BLACK / GREY UI
+-- Movement | Locations | FPS
+-- Own Roblox experience LocalScript
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -9,272 +10,270 @@ local UIS = game:GetService("UserInputService")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
-local Previous = PlayerGui:FindFirstChild("PHANTOM_HUB")
-if Previous then Previous:Destroy() end
+local old = PlayerGui:FindFirstChild("PHANTOM_HUB")
+if old then old:Destroy() end
 
 local C = {
-    Background = Color3.fromRGB(20,20,20),
-    Header = Color3.fromRGB(29,29,29),
-    Button = Color3.fromRGB(43,43,43),
-    Selected = Color3.fromRGB(220,220,220),
-    White = Color3.fromRGB(245,245,245),
-    Grey = Color3.fromRGB(130,130,130),
-    Border = Color3.fromRGB(65,65,65)
+    bg = Color3.fromRGB(19,19,21),
+    header = Color3.fromRGB(31,31,33),
+    button = Color3.fromRGB(39,39,43),
+    selected = Color3.fromRGB(220,220,220),
+    white = Color3.fromRGB(245,245,245),
+    grey = Color3.fromRGB(135,135,135),
+    border = Color3.fromRGB(60,60,64)
 }
 
-local function Create(class, props, parent)
+local function make(class, props, parent)
     local obj = Instance.new(class)
-    for k,v in pairs(props) do
-        obj[k] = v
-    end
+    for k,v in pairs(props) do obj[k] = v end
     obj.Parent = parent
     return obj
 end
 
-local GUI = Create("ScreenGui", {
+local GUI = make("ScreenGui", {
     Name = "PHANTOM_HUB",
     ResetOnSpawn = false
 }, PlayerGui)
 
-local Main = Create("Frame", {
-    Size = UDim2.fromOffset(390,440),
-    Position = UDim2.new(0.5,-195,0.5,-220),
-    BackgroundColor3 = C.Background,
+-- MAIN WINDOW
+local Main = make("Frame", {
+    Size = UDim2.new(0.78,0,0,455),
+    Position = UDim2.new(0.11,0,0.2,0),
+    BackgroundColor3 = C.bg,
     BorderSizePixel = 0
 }, GUI)
 
-Create("UICorner", {CornerRadius=UDim.new(0,14)}, Main)
-Create("UIStroke", {
-    Color=C.Border,
-    Thickness=1.5
-}, Main)
+make("UICorner",{CornerRadius=UDim.new(0,16)},Main)
+make("UIStroke",{Color=C.border,Thickness=1.5},Main)
 
-local Header = Create("Frame", {
-    Size = UDim2.new(1,0,0,58),
-    BackgroundColor3 = C.Header,
-    BorderSizePixel = 0
-}, Main)
+-- HEADER
+local Header = make("Frame",{
+    Size=UDim2.new(1,0,0,62),
+    BackgroundColor3=C.header,
+    BorderSizePixel=0
+},Main)
 
-Create("UICorner", {CornerRadius=UDim.new(0,14)}, Header)
+make("UICorner",{CornerRadius=UDim.new(0,16)},Header)
 
-Create("TextLabel", {
-    Size = UDim2.new(1,-100,1,0),
-    Position = UDim2.fromOffset(18,0),
-    BackgroundTransparency = 1,
-    Text = "PHANTOM HUB  V3",
-    TextColor3 = C.White,
-    Font = Enum.Font.GothamBold,
-    TextSize = 19,
-    TextXAlignment = Enum.TextXAlignment.Left
-}, Header)
+make("TextLabel",{
+    Size=UDim2.new(1,-100,1,0),
+    Position=UDim2.fromOffset(20,0),
+    BackgroundTransparency=1,
+    Text="👁 PHANTOM HUB V3",
+    TextColor3=C.white,
+    Font=Enum.Font.GothamBold,
+    TextSize=19,
+    TextXAlignment=Enum.TextXAlignment.Left
+},Header)
 
-local Minimize = Create("TextButton", {
-    Size = UDim2.fromOffset(38,36),
-    Position = UDim2.new(1,-48,0,11),
-    BackgroundColor3 = C.Button,
-    Text = "—",
-    TextColor3 = C.White,
-    Font = Enum.Font.GothamBold,
-    TextSize = 20
-}, Header)
+-- MINIMIZE BUTTON
+local Minimize = make("TextButton",{
+    Size=UDim2.fromOffset(42,42),
+    Position=UDim2.new(1,-52,0,10),
+    BackgroundColor3=C.button,
+    Text="—",
+    TextColor3=C.white,
+    Font=Enum.Font.GothamBold,
+    TextSize=22
+},Header)
 
-Create("UICorner", {CornerRadius=UDim.new(0,8)}, Minimize)
+make("UICorner",{CornerRadius=UDim.new(0,10)},Minimize)
 
-local Eye = Create("TextButton", {
-    Size = UDim2.fromOffset(52,52),
-    Position = UDim2.new(0,18,0.4,0),
-    BackgroundColor3 = C.Background,
-    Text = "◉",
-    TextColor3 = C.White,
-    TextSize = 25,
-    Visible = false
-}, GUI)
+-- FLOATING PHANTOM CIRCLE
+local Floating = make("TextButton",{
+    Size=UDim2.fromOffset(54,54),
+    Position=UDim2.new(0,18,0.42,0),
+    BackgroundColor3=C.header,
+    Text="◉",
+    TextColor3=C.white,
+    Font=Enum.Font.GothamBold,
+    TextSize=28,
+    Visible=false
+},GUI)
 
-Create("UICorner", {CornerRadius=UDim.new(1,0)}, Eye)
-Create("UIStroke", {Color=C.Border,Thickness=2}, Eye)
+make("UICorner",{CornerRadius=UDim.new(1,0)},Floating)
+make("UIStroke",{Color=C.grey,Thickness=2},Floating)
 
 Minimize.MouseButton1Click:Connect(function()
-    Main.Visible = false
-    Eye.Visible = true
+    Main.Visible=false
+    Floating.Visible=true
 end)
 
-Eye.MouseButton1Click:Connect(function()
-    Main.Visible = true
-    Eye.Visible = false
+Floating.MouseButton1Click:Connect(function()
+    Main.Visible=true
+    Floating.Visible=false
 end)
 
-local TabBar = Create("Frame", {
-    Size = UDim2.new(1,-30,0,48),
-    Position = UDim2.fromOffset(15,70),
-    BackgroundTransparency = 1
-}, Main)
+-- THREE TABS
+local TabBar = make("Frame",{
+    Size=UDim2.new(1,-30,0,48),
+    Position=UDim2.fromOffset(15,76),
+    BackgroundTransparency=1
+},Main)
 
-local Movement = Create("TextButton", {
-    Size = UDim2.new(0.49,0,1,0),
-    BackgroundColor3 = C.Selected,
-    Text = "MOVEMENT",
-    TextColor3 = C.Background,
-    Font = Enum.Font.GothamBold,
-    TextSize = 14
-}, TabBar)
-
-Create("UICorner", {CornerRadius=UDim.new(0,9)}, Movement)
-
-local Locations = Create("TextButton", {
-    Size = UDim2.new(0.49,0,1,0),
-    Position = UDim2.new(0.51,0,0,0),
-    BackgroundColor3 = C.Button,
-    Text = "LOCATIONS",
-    TextColor3 = C.White,
-    Font = Enum.Font.GothamBold,
-    TextSize = 14
-}, TabBar)
-
-Create("UICorner", {CornerRadius=UDim.new(0,9)}, Locations)
-
-local Content = Create("Frame", {
-    Size = UDim2.new(1,-30,1,-135),
-    Position = UDim2.fromOffset(15,125),
-    BackgroundTransparency = 1
-}, Main)
-
-local function AddButton(parent, text, y)
-    local b = Create("TextButton", {
-        Size = UDim2.new(1,0,0,54),
-        Position = UDim2.fromOffset(0,y),
-        BackgroundColor3 = C.Button,
-        Text = text,
-        TextColor3 = C.White,
-        Font = Enum.Font.GothamSemibold,
-        TextSize = 15
-    }, parent)
-
-    Create("UICorner", {CornerRadius=UDim.new(0,10)}, b)
-    Create("UIStroke", {Color=C.Border,Thickness=1}, b)
+local function tabButton(text,x,width)
+    local b=make("TextButton",{
+        Size=UDim2.new(width,0,1,0),
+        Position=UDim2.new(x,0,0,0),
+        BackgroundColor3=C.button,
+        Text=text,
+        TextColor3=C.white,
+        Font=Enum.Font.GothamSemibold,
+        TextSize=13
+    },TabBar)
+    make("UICorner",{CornerRadius=UDim.new(1,0)},b)
     return b
 end
 
-local function ClearContent()
+local MovementTab=tabButton("◇ Movement",0,0.32)
+local LocationTab=tabButton("◇ Locations",0.34,0.32)
+local FPSTab=tabButton("◇ FPS",0.68,0.32)
+
+local Content=make("Frame",{
+    Size=UDim2.new(1,-30,1,-145),
+    Position=UDim2.fromOffset(15,135),
+    BackgroundTransparency=1
+},Main)
+
+local function clear()
     for _,v in ipairs(Content:GetChildren()) do
         v:Destroy()
     end
 end
 
-local function SetTab(tab)
-    ClearContent()
+local function addButton(text,y)
+    local b=make("TextButton",{
+        Size=UDim2.new(1,0,0,58),
+        Position=UDim2.fromOffset(0,y),
+        BackgroundColor3=C.button,
+        Text=text,
+        TextColor3=C.white,
+        Font=Enum.Font.GothamSemibold,
+        TextSize=16
+    },Content)
+    make("UICorner",{CornerRadius=UDim.new(0,12)},b)
+    make("UIStroke",{Color=C.border,Thickness=1},b)
+    return b
+end
 
-    Movement.BackgroundColor3 =
-        tab == "Movement" and C.Selected or C.Button
+local function addInfo(text,y)
+    return make("TextLabel",{
+        Size=UDim2.new(1,0,0,65),
+        Position=UDim2.fromOffset(0,y),
+        BackgroundTransparency=1,
+        Text=text,
+        TextColor3=C.grey,
+        Font=Enum.Font.Gotham,
+        TextSize=14,
+        TextWrapped=true
+    },Content)
+end
 
-    Movement.TextColor3 =
-        tab == "Movement" and C.Background or C.White
+local savedPosition
 
-    Locations.BackgroundColor3 =
-        tab == "Locations" and C.Selected or C.Button
+local function showTab(name)
+    clear()
 
-    Locations.TextColor3 =
-        tab == "Locations" and C.Background or C.White
+    local tabs={
+        Movement=MovementTab,
+        Locations=LocationTab,
+        FPS=FPSTab
+    }
 
-    if tab == "Movement" then
-        AddButton(Content,"MOVEMENT SETTINGS",5).Active = false
+    for tabName,button in pairs(tabs) do
+        local active=tabName==name
+        button.BackgroundColor3=active and C.selected or C.button
+        button.TextColor3=active and C.bg or C.white
+    end
 
-        local info = Create("TextLabel", {
-            Size = UDim2.new(1,0,0,90),
-            Position = UDim2.fromOffset(0,75),
-            BackgroundTransparency = 1,
-            Text = "Movement controls are available for authorized game development.",
-            TextColor3 = C.Grey,
-            Font = Enum.Font.Gotham,
-            TextSize = 14,
-            TextWrapped = true
-        }, Content)
-    else
-        local saved
+    if name=="Movement" then
+        addButton("MOVEMENT SETTINGS",0).Active=false
+        addInfo("Movement controls for your own Roblox experience.",78)
 
-        local save = AddButton(Content,"SAVE HOME LOCATION",5)
-        local show = AddButton(Content,"SHOW HOME COORDINATES",72)
-
-        local result = Create("TextLabel", {
-            Size = UDim2.new(1,0,0,65),
-            Position = UDim2.fromOffset(0,145),
-            BackgroundTransparency = 1,
-            Text = "NO LOCATION SAVED",
-            TextColor3 = C.Grey,
-            Font = Enum.Font.Gotham,
-            TextSize = 14,
-            TextWrapped = true
-        }, Content)
+    elseif name=="Locations" then
+        local save=addButton("📍  Save Current Location",0)
+        local show=addButton("📋  Show Saved Coordinates",72)
+        local result=addInfo("NO LOCATION SAVED",155)
 
         save.MouseButton1Click:Connect(function()
-            local char = Player.Character
-            local root = char and char:FindFirstChild("HumanoidRootPart")
-
+            local char=Player.Character
+            local root=char and char:FindFirstChild("HumanoidRootPart")
             if root then
-                saved = root.Position
-                result.Text = "LOCATION SAVED"
-                result.TextColor3 = C.White
+                savedPosition=root.Position
+                result.Text="LOCATION SAVED"
+                result.TextColor3=C.white
             else
-                result.Text = "CHARACTER NOT FOUND"
+                result.Text="CHARACTER NOT FOUND"
             end
         end)
 
         show.MouseButton1Click:Connect(function()
-            if saved then
-                result.Text = string.format(
-                    "X: %.1f   Y: %.1f   Z: %.1f",
-                    saved.X,saved.Y,saved.Z
+            if savedPosition then
+                result.Text=string.format(
+                    "X: %.1f | Y: %.1f | Z: %.1f",
+                    savedPosition.X,
+                    savedPosition.Y,
+                    savedPosition.Z
                 )
+                result.TextColor3=C.white
             else
-                result.Text = "SAVE A LOCATION FIRST"
+                result.Text="SAVE A LOCATION FIRST"
             end
         end)
+
+    elseif name=="FPS" then
+        addButton("FPS SETTINGS",0).Active=false
+        addInfo("Performance settings for your own experience can be configured here.",78)
     end
 end
 
-Movement.MouseButton1Click:Connect(function()
-    SetTab("Movement")
+MovementTab.MouseButton1Click:Connect(function()
+    showTab("Movement")
 end)
 
-Locations.MouseButton1Click:Connect(function()
-    SetTab("Locations")
+LocationTab.MouseButton1Click:Connect(function()
+    showTab("Locations")
 end)
 
--- MOBILE DRAG
-local dragging = false
+FPSTab.MouseButton1Click:Connect(function()
+    showTab("FPS")
+end)
+
+-- DRAG WINDOW
+local dragging=false
 local dragStart
 local startPosition
 
 Header.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch
-    or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = true
-        dragStart = input.Position
-        startPosition = Main.Position
+    if input.UserInputType==Enum.UserInputType.Touch
+    or input.UserInputType==Enum.UserInputType.MouseButton1 then
+        dragging=true
+        dragStart=input.Position
+        startPosition=Main.Position
     end
 end)
 
 UIS.InputChanged:Connect(function(input)
     if dragging and (
-        input.UserInputType == Enum.UserInputType.Touch
-        or input.UserInputType == Enum.UserInputType.MouseMovement
+        input.UserInputType==Enum.UserInputType.Touch
+        or input.UserInputType==Enum.UserInputType.MouseMovement
     ) then
-        local delta = input.Position - dragStart
-        Main.Position = UDim2.new(
+        local delta=input.Position-dragStart
+        Main.Position=UDim2.new(
             startPosition.X.Scale,
-            startPosition.X.Offset + delta.X,
+            startPosition.X.Offset+delta.X,
             startPosition.Y.Scale,
-            startPosition.Y.Offset + delta.Y
+            startPosition.Y.Offset+delta.Y
         )
     end
 end)
 
 UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch
-    or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = false
+    if input.UserInputType==Enum.UserInputType.Touch
+    or input.UserInputType==Enum.UserInputType.MouseButton1 then
+        dragging=false
     end
 end)
 
-SetTab("Locations")
-
-print("PHANTOM HUB V3 LOADED")
+showTab("Movement")
+print("PHANTOM HUB V3 READY")
